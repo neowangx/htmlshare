@@ -19,6 +19,7 @@
 | S-02 | M1 | 门禁与限速完善 | S-01 | done | 补 unlock 内存滑窗限速、成功后 cookie 直通、Path/HttpOnly/SameSite/Max-Age 断言、跨 id 不串；`npm test` 通过（60 tests）。 |
 | S-03 | M1 | REST 契约补齐 | S-02 | done | 补齐 PUT/DELETE/GET meta、统一错误码、413 体积上限、RETAIN_VERSIONS 滚动清理与软删不丢数据；`npm test` 通过（66 tests）。 |
 | S-05 | M1 | 服务端回归套件 | S-03, P-01 | done | 新增真实 server × selfhost adapter 端到端 publish→update→unlock→unpublish 回归；修复 adapter 循环导入；`npm test` 通过（67 tests）。 |
+| S-06 | M3 | 实时文档管理控制台 | S-03, C-09 | done | 按 D21 完成 selfhost/cloud 权威列表、状态筛选、恢复/永久删除、改期/访问码与租户隔离；发布页用 CSP sandbox 隔离控制台会话，变更操作带 CSRF；桌面浏览器完成在线/回收状态走查，开源仓 `npm test` 208/208、云服务 `npm test` 46/46 通过。 |
 | C-07 | M1 | publish CLI 编排 | C-03, C-04, P-01 | done | 实现 `htmlshare publish` COLLECT→RECORD 编排、HTML 直传、enhanced 读入、缓存断点、stdout `URL/CODE` 契约与退出码；`npm test` 通过（71 tests）。 |
 | K-01 | M1 | SKILL.md v1 (Claude Code) | C-07 | done | 编写 Claude Code 主源 `SKILL.md`，含触发语料、宿主 agent 增强流程、60s 兜底、输出话术；结构/help 断言通过；`npm test` 通过（73 tests），人工项待验：Claude Code 实测话术体验。 |
 | C-08 | M2 | 静态加密器 | C-04 | done | 实现 gzip+PBKDF2-SHA256(600k)+AES-256-GCM 静态加密壳、8 位 Crockford 访问码、WebCrypto 解密 UI；`npm test` 通过（78 tests）。 |
@@ -63,3 +64,4 @@
 - M3 模板风格完备：2026-07-05 达成。证据：C-10~C-15/K-05 全部 done；5 模板 × 4 风格组合冒烟、docs/05 样例 A/B/C rubric 判定、风格对比度断言均已纳入测试；开源仓 `npm test` 通过（151 tests）；人工项待验：H16/H17/H18 视觉与版式走查。
 - M3 增量 C-16：2026-07-15 达成。证据：真实浏览器覆盖长/短内容、桌面/窄屏、目录点击跳转及原文/增强往返；开源仓 `npm test` 187/187 通过。
 - M3 增量 C-17：2026-07-16 达成。证据：真实浏览器覆盖长文任意滚动位置召回、当前章节跟随、桌面侧边抽屉、手机底部面板、跳转/遮罩/ESC/键盘焦点循环；开源仓 `npm test` 187/187 通过。
+- M3 增量 S-06：2026-09-17 达成。证据：selfhost 与 cloud 均提供实时文档控制台，覆盖 active/offline/expired 生命周期、改期/访问码、恢复/永久删除、租户隔离、配额守卫、CSRF 与发布页 CSP sandbox；桌面浏览器完成在线/回收状态走查；开源仓 `npm test` 208/208、云服务 `npm test` 46/46 通过。

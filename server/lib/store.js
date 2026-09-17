@@ -28,6 +28,15 @@ export function isExpired(meta, now = Date.now()) {
   return Boolean(meta?.expiresAt) && Date.parse(meta.expiresAt) <= now;
 }
 
+export function pageStatus(meta, now = Date.now()) {
+  if (!meta) return null;
+  if (!meta.deletedAt) return isExpired(meta, now) ? "expired" : "active";
+  if (meta.deleteReason === "expired") return "expired";
+  // Backward compatibility for pages expired before deleteReason was introduced.
+  if (meta.expiresAt && Date.parse(meta.expiresAt) <= Date.parse(meta.deletedAt)) return "expired";
+  return "offline";
+}
+
 export function newId() {
   const bytes = randomBytes(6);
   return [...bytes].map((byte) => ID_ALPHABET[byte % ID_ALPHABET.length]).join("");
@@ -144,6 +153,16 @@ export function setExpiry(dataDir, id, expiresAt) {
   return writeMeta(dataDir, existing);
 }
 
+// Update console-managed metadata without creating a content version.
+export function updatePageMeta(dataDir, id, patch = {}) {
+  const existing = getMeta(dataDir, id);
+  if (!existing || existing.deletedAt) return null;
+  if (Object.hasOwn(patch, "expiresAt")) existing.expiresAt = normalizeExpiresAt(patch.expiresAt);
+  if (Object.hasOwn(patch, "code")) existing.codeHash = patch.code ? hashCode(String(patch.code)) : null;
+  existing.updatedAt = new Date().toISOString();
+  return writeMeta(dataDir, existing);
+}
+
 // Bump the private unique-visitor tally. Uniqueness is decided by the caller (a per-page visitor
 // cookie); this only persists the increment and never touches version history, updatedAt, or
 // expiry. The count is exposed solely through the token-protected /meta endpoint, never on the
@@ -157,12 +176,77 @@ export function incrementUniqueViews(dataDir, id) {
   return writeMeta(dataDir, existing);
 }
 
-export function deletePage(dataDir, id, { now = new Date().toISOString() } = {}) {
+export function deletePage(dataDir, id, { now = new Date().toISOString(), reason = "offline" } = {}) {
   const existing = getMeta(dataDir, id);
   if (!existing || existing.deletedAt) return null;
   existing.deletedAt = now;
+  existing.deleteReason = reason;
   existing.updatedAt = now;
   return writeMeta(dataDir, existing);
+}
+
+export function restorePage(dataDir, id, { expiresAt, now = Date.now() } = {}) {
+  const existing = getMeta(dataDir, id);
+  if (!existing || !existing.deletedAt) return null;
+  if (expiresAt !== undefined) {
+    const normalized = normalizeExpiresAt(expiresAt);
+    if (normalized && Date.parse(normalized) <= now) {
+      const error = new Error("restore expiry must be in the future");
+      error.code = "INVALID_INPUT";
+      throw error;
+    }
+    existing.expiresAt = normalized;
+  } else if (isExpired(existing, now)) {
+    // A restored page must actually become reachable. Clear a stale deadline unless the caller
+    // explicitly supplies a replacement.
+    existing.expiresAt = null;
+  }
+  existing.deletedAt = null;
+  existing.deleteReason = null;
+  existing.updatedAt = new Date(now).toISOString();
+  return writeMeta(dataDir, existing);
+}
+
+export function purgePage(dataDir, id) {
+  const existing = getMeta(dataDir, id);
+  if (!existing || !existing.deletedAt) return false;
+  rmSync(pageDir(dataDir, id), { recursive: true, force: true });
+  return true;
+}
+
+export function listPages(dataDir, { status = "active", limit = 50, offset = 0, now = Date.now(), graceMs = 7 * 24 * 60 * 60 * 1000 } = {}) {
+  // Materialize lazy expiry before deriving statuses, so the list and public route agree.
+  expireDue(dataDir, { now });
+  purgeDeleted(dataDir, { now, graceMs });
+  let entries;
+  try {
+    entries = readdirSync(dataDir, { withFileTypes: true });
+  } catch {
+    return { pages: [], total: 0, limit, offset };
+  }
+  const pages = entries
+    .filter((entry) => entry.isDirectory() && isValidId(entry.name))
+    .map((entry) => getMeta(dataDir, entry.name))
+    .filter(Boolean)
+    .map((meta) => {
+      const derivedStatus = pageStatus(meta, now);
+      return {
+        id: meta.id,
+        title: meta.title,
+        version: meta.version,
+        createdAt: meta.createdAt,
+        updatedAt: meta.updatedAt,
+        deletedAt: meta.deletedAt || null,
+        expiresAt: meta.expiresAt || null,
+        purgeAt: meta.deletedAt ? new Date(Date.parse(meta.deletedAt) + graceMs).toISOString() : null,
+        status: derivedStatus,
+        hasCode: Boolean(meta.codeHash),
+        uniqueViews: meta.uniqueViews || 0
+      };
+    })
+    .filter((page) => status === "all" || page.status === status)
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  return { pages: pages.slice(offset, offset + limit), total: pages.length, limit, offset };
 }
 
 // Soft-delete pages whose deadline has passed so they leave the recoverable grace window from
@@ -180,9 +264,7 @@ export function expireDue(dataDir, { now = Date.now() } = {}) {
     if (!entry.isDirectory() || !isValidId(entry.name)) continue;
     const meta = getMeta(dataDir, entry.name);
     if (!meta || meta.deletedAt || !isExpired(meta, now)) continue;
-    meta.deletedAt = meta.expiresAt;
-    meta.updatedAt = new Date().toISOString();
-    writeMeta(dataDir, meta);
+    deletePage(dataDir, meta.id, { now: meta.expiresAt, reason: "expired" });
     expired += 1;
   }
   return expired;

@@ -4,6 +4,18 @@ This directory contains a small compatible server for users who want to publish 
 
 It implements the core HTTP API documented in [../docs/04-数据模型与API契约.md](../docs/04-数据模型与API契约.md): create/update/delete pages, metadata lookup, access-code gate, unlock cookies, rate limiting, and version retention.
 
+## Document Console
+
+Open `https://<your-host>/console` and sign in with the deployment's `UPLOAD_TOKEN`. The browser keeps a signed session; the token itself is not stored in a browser cookie.
+
+The console reads the server data directory directly and shows the authoritative live state, not the CLI's local manifest. It provides:
+
+- `在线`: open/copy link, change or clear expiry, change or remove the access code, take offline;
+- `已下线` / `已过期`: restore during the seven-day grace period or permanently delete;
+- publish/update/expiry timestamps and private unique-view counts.
+
+Published HTML is served under a CSP sandbox without `allow-same-origin`, while console forms use short-lived CSRF tokens. Keep `/console` behind HTTPS in production and do not reuse `UPLOAD_TOKEN` as a page access code.
+
 ## Local Smoke Test
 
 Start the server with a token and data directory:

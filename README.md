@@ -55,6 +55,8 @@ Official cloud starts with 100MB free storage. Larger official quotas are paid; 
 
 If you have your own VPS or server, configure `selfhost` first and publish through your own endpoint. If you do not have one, skip that setup and use Cloudflare Pages or Vercel instead.
 
+After deploying the self-hosted server, open `/console` and sign in with `UPLOAD_TOKEN` to manage the authoritative live inventory: active, offline, and expired pages; expiry/access-code changes; restore; and permanent deletion. The official cloud `/console` uses email verification and scopes every document to its owner; the operations `/admin` remains account- and quota-focused.
+
 ## Templates And Styles
 
 Templates organize information. Styles change the visual theme. They are independent.

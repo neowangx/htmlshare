@@ -3,11 +3,13 @@ import { timingSafeEqual } from "node:crypto";
 
 import { signSession, parseCookies, verifySession } from "./lib/cookie.js";
 import { verifyCode } from "./lib/code.js";
+import { consoleLoginPage, consolePage } from "./lib/console.js";
 import { expiredPage, gatePage } from "./lib/pages.js";
 import { createUnlockLimiter } from "./lib/ratelimit.js";
-import { createPage, deletePage, expireDue, getLatestHtml, getMeta, incrementUniqueViews, isExpired, purgeDeleted, setExpiry, updatePage } from "./lib/store.js";
+import { createPage, deletePage, expireDue, getLatestHtml, getMeta, incrementUniqueViews, isExpired, listPages, pageStatus, purgeDeleted, purgePage, restorePage, updatePage, updatePageMeta } from "./lib/store.js";
 
 const COOKIE_TTL_SECONDS = 86400;
+const CONTENT_CSP = "sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads allow-top-navigation-by-user-activation";
 // Persistent per-page visitor marker; browsers cap durable cookies near 400 days.
 const VIEW_COOKIE_MAX_AGE = 400 * 24 * 60 * 60;
 
@@ -36,6 +38,10 @@ function html(res, status, body, headers = {}) {
   res.end(body);
 }
 
+function isolatedContentHeaders(headers = {}) {
+  return { "content-security-policy": CONTENT_CSP, ...headers };
+}
+
 function error(res, status, code, message) {
   return json(res, status, { error: code, message });
 }
@@ -59,6 +65,13 @@ async function readJson(req, limitBytes) {
   const body = await readBody(req, limitBytes);
   if (!body) return {};
   return JSON.parse(body);
+}
+
+async function readParams(req, limitBytes) {
+  const contentType = req.headers["content-type"] || "";
+  const raw = await readBody(req, limitBytes);
+  if (contentType.includes("application/json")) return JSON.parse(raw || "{}");
+  return Object.fromEntries(new URLSearchParams(raw));
 }
 
 async function readUnlockCode(req) {
@@ -104,10 +117,119 @@ export function createServer(options = {}) {
   const cookieSecure = options.cookieSecure ?? (process.env.COOKIE_SECURE === "1" || process.env.COOKIE_SECURE === "true");
   const limiter = createUnlockLimiter({ max: unlockLimit, now: options.now });
 
+  const baseFor = (req) => publicBase || `http://${req.headers.host}`;
+  const consoleCookie = (value, maxAge = COOKIE_TTL_SECONDS) =>
+    `hs_console=${encodeURIComponent(value)}; Path=/console; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${cookieSecure ? "; Secure" : ""}`;
+  const consoleAuthed = (req) => verifySession(secret, parseCookies(req.headers.cookie).hs_console, "selfhost", options.now?.() || Date.now());
+  const redirectConsole = (res, path = "/console") => {
+    res.writeHead(303, { location: path });
+    res.end();
+  };
+
+  async function handleConsole(req, res, url) {
+    if (req.method === "POST" && url.pathname === "/console/login") {
+      const body = await readParams(req, 4096);
+      const provided = Buffer.from(String(body.token || ""));
+      const expected = Buffer.from(String(token || ""));
+      if (!provided.length || provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
+        html(res, 401, consoleLoginPage({ error: "上传令牌不正确" }), { "cache-control": "no-store" });
+        return true;
+      }
+      const session = signSession(secret, { id: "selfhost", exp: (options.now?.() || Date.now()) + COOKIE_TTL_SECONDS * 1000 });
+      res.writeHead(303, { location: "/console", "set-cookie": consoleCookie(session), "cache-control": "no-store" });
+      res.end();
+      return true;
+    }
+    if (req.method === "POST" && url.pathname === "/console/logout") {
+      html(res, 200, consoleLoginPage(), { "set-cookie": consoleCookie("", 0), "cache-control": "no-store" });
+      return true;
+    }
+    if (!consoleAuthed(req)) {
+      if (req.method === "GET" && url.pathname === "/console") {
+        html(res, 200, consoleLoginPage(), { "cache-control": "no-store" });
+        return true;
+      }
+      redirectConsole(res);
+      return true;
+    }
+    if (req.method === "GET" && url.pathname === "/console") {
+      const status = ["active", "offline", "expired", "all"].includes(url.searchParams.get("status")) ? url.searchParams.get("status") : "active";
+      const all = listPages(dataDir, { status: "all", limit: Number.MAX_SAFE_INTEGER, now: options.now?.() || Date.now() });
+      const pages = status === "all" ? all.pages : all.pages.filter((page) => page.status === status);
+      const counts = { active: 0, offline: 0, expired: 0, all: all.total };
+      for (const page of all.pages) counts[page.status] += 1;
+      html(res, 200, consolePage({
+        identity: "Self-hosted",
+        pages,
+        counts,
+        base: baseFor(req),
+        csrf: signSession(secret, { id: "console-csrf", exp: (options.now?.() || Date.now()) + 60 * 60 * 1000 }),
+        status,
+        notice: url.searchParams.get("notice")
+      }), { "cache-control": "no-store" });
+      return true;
+    }
+    const action = url.pathname.match(/^\/console\/pages\/([a-z0-9]{6})\/(offline|restore|purge|expiry|code)$/);
+    if (req.method === "POST" && action) {
+      const [, id, kind] = action;
+      const body = await readParams(req, 4096);
+      if (!verifySession(secret, body.csrf, "console-csrf", options.now?.() || Date.now())) {
+        error(res, 401, "UNAUTHORIZED", "表单已失效，请刷新后重试");
+        return true;
+      }
+      let result = null;
+      let notice = "操作已完成";
+      if (kind === "offline") {
+        result = deletePage(dataDir, id, { reason: "offline" });
+        notice = "页面已下线，可在回收站恢复";
+      } else if (kind === "restore") {
+        result = restorePage(dataDir, id, { now: options.now?.() || Date.now() });
+        notice = "页面已恢复上线";
+      } else if (kind === "purge") {
+        result = purgePage(dataDir, id);
+        notice = "页面已永久删除";
+      } else {
+        const patch = kind === "expiry" ? { expiresAt: body.expiresAt || null } : { code: body.code || null };
+        try {
+          result = updatePageMeta(dataDir, id, patch);
+        } catch (metaError) {
+          if (metaError.code === "INVALID_INPUT") {
+            error(res, 400, "INVALID_INPUT", "到期时间格式非法");
+            return true;
+          }
+          throw metaError;
+        }
+        notice = kind === "expiry" ? "到期时间已更新" : "访问码已更新";
+      }
+      if (!result) {
+        error(res, 404, "NOT_FOUND", "页面不存在或当前状态不可操作");
+        return true;
+      }
+      redirectConsole(res, `/console?status=${kind === "offline" ? "offline" : kind === "purge" ? "all" : "active"}&notice=${encodeURIComponent(notice)}`);
+      return true;
+    }
+    redirectConsole(res);
+    return true;
+  }
+
   return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://localhost");
       if (req.method === "GET" && url.pathname === "/healthz") return json(res, 200, { ok: true });
+
+      if (url.pathname === "/console" || url.pathname.startsWith("/console/")) {
+        if (await handleConsole(req, res, url)) return;
+      }
+
+      if (req.method === "GET" && url.pathname === "/api/pages") {
+        if (!authorized(req, token)) return error(res, 401, "UNAUTHORIZED", "token 缺失或无效");
+        const status = url.searchParams.get("status") || "active";
+        if (!["active", "offline", "expired", "all"].includes(status)) return error(res, 400, "INVALID_INPUT", "status 格式非法");
+        const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "50", 10) || 50));
+        const offset = Math.max(0, Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0);
+        const listed = listPages(dataDir, { status, limit, offset, now: options.now?.() || Date.now() });
+        return json(res, 200, { ...listed, pages: listed.pages.map((page) => ({ ...page, url: `${baseFor(req)}/s/${page.id}/` })) });
+      }
 
       if (req.method === "POST" && url.pathname === "/api/pages") {
         if (!authorized(req, token)) return error(res, 401, "UNAUTHORIZED", "token 缺失或无效");
@@ -128,6 +250,32 @@ export function createServer(options = {}) {
           if (createError.code === "INVALID_INPUT") return error(res, 400, "INVALID_INPUT", "id 格式非法");
           throw createError;
         }
+      }
+
+      const apiLifecycleMatch = url.pathname.match(/^\/api\/pages\/([a-z0-9]{6})\/(restore|purge)$/);
+      if (apiLifecycleMatch && !authorized(req, token)) return error(res, 401, "UNAUTHORIZED", "token 缺失或无效");
+
+      if (req.method === "POST" && apiLifecycleMatch?.[2] === "restore") {
+        let body;
+        try { body = await readJson(req, 4096); } catch { return error(res, 400, "INVALID_INPUT", "请求体不是合法 JSON"); }
+        try {
+          const meta = restorePage(dataDir, apiLifecycleMatch[1], {
+            ...(Object.hasOwn(body, "expiresAt") ? { expiresAt: body.expiresAt } : {}),
+            now: options.now?.() || Date.now()
+          });
+          if (!meta) return error(res, 404, "NOT_FOUND", "id 不存在或未下线");
+          const page = listPages(dataDir, { status: "all", limit: Number.MAX_SAFE_INTEGER, now: options.now?.() || Date.now() }).pages.find((item) => item.id === meta.id);
+          return json(res, 200, { ...page, url: `${baseFor(req)}/s/${meta.id}/` });
+        } catch (restoreError) {
+          if (restoreError.code === "INVALID_INPUT") return error(res, 400, "INVALID_INPUT", "expiresAt 格式非法");
+          throw restoreError;
+        }
+      }
+
+      if (req.method === "DELETE" && apiLifecycleMatch?.[2] === "purge") {
+        if (!purgePage(dataDir, apiLifecycleMatch[1])) return error(res, 404, "NOT_FOUND", "id 不存在或未下线");
+        res.writeHead(204);
+        return res.end();
       }
 
       const apiPageMatch = url.pathname.match(/^\/api\/pages\/([a-z0-9]{6})(?:\/meta)?$/);
@@ -167,10 +315,11 @@ export function createServer(options = {}) {
         } catch {
           return error(res, 400, "INVALID_INPUT", "请求体不是合法 JSON");
         }
+        if (!Object.hasOwn(body, "expiresAt") && !Object.hasOwn(body, "code")) return error(res, 400, "INVALID_INPUT", "至少提供 expiresAt 或 code");
         try {
-          const meta = setExpiry(dataDir, apiPageMatch[1], body.expiresAt ?? null);
+          const meta = updatePageMeta(dataDir, apiPageMatch[1], body);
           if (!meta) return error(res, 404, "NOT_FOUND", "id 不存在或已撤回");
-          return json(res, 200, { id: meta.id, expiresAt: meta.expiresAt });
+          return json(res, 200, { id: meta.id, expiresAt: meta.expiresAt, hasCode: Boolean(meta.codeHash) });
         } catch (patchError) {
           if (patchError.code === "INVALID_INPUT") return error(res, 400, "INVALID_INPUT", "expiresAt 格式非法");
           throw patchError;
@@ -179,9 +328,12 @@ export function createServer(options = {}) {
 
       if (req.method === "GET" && apiPageMatch && url.pathname.endsWith("/meta")) {
         const meta = getMeta(dataDir, apiPageMatch[1]);
-        if (!meta || meta.deletedAt) return error(res, 404, "NOT_FOUND", "id 不存在或已撤回");
+        if (!meta) return error(res, 404, "NOT_FOUND", "id 不存在或已撤回");
+        if (meta.deletedAt) return pageStatus(meta) === "expired"
+          ? error(res, 410, "EXPIRED", "分享已过期")
+          : error(res, 404, "NOT_FOUND", "id 不存在或已撤回");
         // Lazily reap on access so an expired page can't be read via its API either.
-        if (isExpired(meta)) { deletePage(dataDir, meta.id, { now: meta.expiresAt }); return error(res, 410, "EXPIRED", "分享已过期"); }
+        if (isExpired(meta)) { deletePage(dataDir, meta.id, { now: meta.expiresAt, reason: "expired" }); return error(res, 410, "EXPIRED", "分享已过期"); }
         return json(res, 200, {
           id: meta.id,
           title: meta.title,
@@ -198,11 +350,12 @@ export function createServer(options = {}) {
       if (req.method === "GET" && pageMatch) {
         const id = pageMatch[1];
         const meta = getMeta(dataDir, id);
-        if (!meta || meta.deletedAt) return html(res, 404, "<h1>404</h1>");
-        if (isExpired(meta)) { deletePage(dataDir, id, { now: meta.expiresAt }); return html(res, 410, expiredPage()); }
-        if (!meta.codeHash) return html(res, 200, getLatestHtml(dataDir, id), viewHeaders(req, dataDir, id, cookieSecure));
+        if (!meta) return html(res, 404, "<h1>404</h1>");
+        if (meta.deletedAt) return pageStatus(meta) === "expired" ? html(res, 410, expiredPage()) : html(res, 404, "<h1>404</h1>");
+        if (isExpired(meta)) { deletePage(dataDir, id, { now: meta.expiresAt, reason: "expired" }); return html(res, 410, expiredPage()); }
+        if (!meta.codeHash) return html(res, 200, getLatestHtml(dataDir, id), isolatedContentHeaders(viewHeaders(req, dataDir, id, cookieSecure)));
         const cookies = parseCookies(req.headers.cookie);
-        if (verifySession(secret, cookies[`hs_${id}`], id)) return html(res, 200, getLatestHtml(dataDir, id), viewHeaders(req, dataDir, id, cookieSecure));
+        if (verifySession(secret, cookies[`hs_${id}`], id)) return html(res, 200, getLatestHtml(dataDir, id), isolatedContentHeaders(viewHeaders(req, dataDir, id, cookieSecure)));
         return html(res, 200, gatePage(id));
       }
 
@@ -210,8 +363,11 @@ export function createServer(options = {}) {
       if (req.method === "POST" && unlockMatch) {
         const id = unlockMatch[1];
         const meta = getMeta(dataDir, id);
-        if (!meta || meta.deletedAt) return error(res, 404, "NOT_FOUND", "id 不存在或已撤回");
-        if (isExpired(meta)) { deletePage(dataDir, id, { now: meta.expiresAt }); return error(res, 410, "EXPIRED", "分享已过期"); }
+        if (!meta) return error(res, 404, "NOT_FOUND", "id 不存在或已撤回");
+        if (meta.deletedAt) return pageStatus(meta) === "expired"
+          ? error(res, 410, "EXPIRED", "分享已过期")
+          : error(res, 404, "NOT_FOUND", "id 不存在或已撤回");
+        if (isExpired(meta)) { deletePage(dataDir, id, { now: meta.expiresAt, reason: "expired" }); return error(res, 410, "EXPIRED", "分享已过期"); }
         const limitKey = `${clientIp(req, trustProxy)}:${id}`;
         const gate = limiter.check(limitKey);
         if (!gate.allowed) return error(res, 429, "RATE_LIMITED", "解锁尝试过频");
@@ -223,7 +379,7 @@ export function createServer(options = {}) {
         limiter.reset(limitKey);
         const session = signSession(secret, { id, exp: Date.now() + COOKIE_TTL_SECONDS * 1000 });
         const cookie = `hs_${id}=${encodeURIComponent(session)}; Path=/s/${id}; HttpOnly; SameSite=Strict; Max-Age=${COOKIE_TTL_SECONDS}${cookieSecure ? "; Secure" : ""}`;
-        return html(res, 200, getLatestHtml(dataDir, id), viewHeaders(req, dataDir, id, cookieSecure, cookie));
+        return html(res, 200, getLatestHtml(dataDir, id), isolatedContentHeaders(viewHeaders(req, dataDir, id, cookieSecure, cookie)));
       }
 
       return error(res, 404, "NOT_FOUND", "资源不存在");

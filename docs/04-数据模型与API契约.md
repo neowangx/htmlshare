@@ -133,9 +133,15 @@ export async function unpublish({ id })   // → void，幂等
 
 **PUT /api/pages/{id}** — 更新内容（码不变；含 `"code"` 字段则同时改码；含 `"expiresAt"` 字段则同时改期，缺省保留）→ 200 `{ "version": 2 }`
 
-**PATCH /api/pages/{id}/meta** （Bearer）— 只改元数据不发新版本。`{ "expiresAt": "..."|null }` → 200 `{ "id", "expiresAt" }`；用于 `htmlshare expire`。
+**PATCH /api/pages/{id}/meta** （Bearer）— 只改元数据不发新版本。请求至少包含一个字段：`{ "expiresAt": "..."|null, "code": "4821"|null }`；`expiresAt` 缺省时保留原值，`code:null` 取消访问码。→ 200 `{ "id", "expiresAt", "hasCode" }`；用于 `htmlshare expire` 与控制台访问码管理。
 
-**DELETE /api/pages/{id}** — 撤回（软删 7 天后清除）→ 204
+**DELETE /api/pages/{id}** — 下线/撤回（软删，7 天后清除）→ 204
+
+**GET /api/pages?status=active|offline|expired|all&limit=50&offset=0** （Bearer）— 权威页面列表，默认 `active`。→ 200 `{ "pages": [...], "total", "limit", "offset" }`；列表项为 `{ "id","title","version","createdAt","updatedAt","deletedAt","expiresAt","purgeAt","status","hasCode","uniqueViews","url" }`。`offline` 是人工下线，`expired` 是到期软删；已物理删除的页面不返回。cloud 用户只返回自己的页面，管理员令牌可返回其有权管理的全部页面。
+
+**POST /api/pages/{id}/restore** （Bearer）— 在 7 天宽限期内恢复软删页面。可选 `{ "expiresAt": "..."|null }`；已过期且未显式给出未来时间时自动清除旧到期时间。→ 200 列表项；未软删或已物理删除 → 404。
+
+**DELETE /api/pages/{id}/purge** （Bearer）— 永久删除页面目录、版本和索引记录，不可恢复。→ 204；不存在 → 404。
 
 **GET /api/pages/{id}/meta** （Bearer）→ 200 `{ "id","title","version","createdAt","updatedAt","expiresAt": null,"hasCode": true }`；已过期 → 410 EXPIRED（并软删入 7 天宽限）
 
@@ -150,7 +156,9 @@ export async function unpublish({ id })   // → void，幂等
 **POST /api/auth/token** `{ "deviceCode":"..." }` → 200 `{ "token":"..." }` | 428 `{"error":"AUTH_PENDING"}` | 410 过期
 （激活页流程：用户浏览器打开 verificationUrl → 输 userCode + 邮箱 → 邮件验证码 → 绑定并放行 token。）
 **GET /api/me** （Bearer）→ `{ "email","plan":"free|pro","usage":{"pages":12,"limitPages":20} }`
-**GET /api/pages?limit&offset** （Bearer）→ 自己的页面列表（字段同 meta）。
+cloud 复用 §6.1 的页面列表/恢复/永久删除接口，并强制按登录用户 `owner_id` 隔离；用户无权获知其他用户页面是否存在。
+
+`/console` 的变更表单必须校验短期 CSRF 令牌。由于分享页允许保留自身脚本且与控制台可能同域，实际内容响应还必须带不含 `allow-same-origin` 的 CSP `sandbox`，使发布页处于不透明源；控制台响应使用 `Cache-Control: no-store`。
 
 ## 7. 服务端数据模型
 
@@ -158,7 +166,8 @@ export async function unpublish({ id })   // → void，幂等
 
 ```
 data/<id>/meta.json   { id, title, codeHash(scrypt), createdAt, updatedAt,
-                        deletedAt|null, expiresAt|null, versions: [{n, at, bytes}] }
+                        deletedAt|null, deleteReason|null, expiresAt|null,
+                        uniqueViews, versions: [{n, at, bytes}] }
 data/<id>/v<n>.html
 ```
 
