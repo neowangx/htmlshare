@@ -38,7 +38,7 @@ htmlshare --help
 htmlshare publish ./note.md
 ```
 
-官方云托管无需自备服务器，MCP 由官方托管服务提供。接入方式见[云端使用指南](https://linkadc.com/guide#mcp)。自托管版使用 CLI 与发布 API，也可选择自己的 Vercel 或 Cloudflare。
+`htmlshare.si` 是官方云托管地址，由官方服务提供 MCP。自托管版配置自己的域名、子域名或内网地址，不限制域名后缀。接入方式见[云端使用指南](https://linkadc.com/guide#mcp)。自托管版使用 CLI 与发布 API，也可选择自己的 Vercel 或 Cloudflare。
 
 ## 开源范围
 

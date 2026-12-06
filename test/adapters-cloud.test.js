@@ -193,6 +193,22 @@ test("P-05 htmlshare login reports expired device codes", async () => {
   assert.match(h.err(), /LOGIN: EXPIRED/);
 });
 
+test("cloud login without a configured endpoint uses the official hosted domain", async () => {
+  const h = harness();
+  const fetchFn = async url => {
+    if (url.endsWith("/api/auth/device")) {
+      assert.equal(url, "https://htmlshare.si/api/auth/device");
+      return jsonResponse(201, { deviceCode: "DEV", userCode: "CODE", verificationUrl: "https://htmlshare.si/activate" });
+    }
+    assert.equal(url, "https://htmlshare.si/api/auth/token");
+    return jsonResponse(200, { token: "TEST-CLOUD-TOKEN" });
+  };
+  assert.equal(await run(["login"], { ...h, fetchFn }), 0);
+  const config = loadConfig(h.configDir);
+  assert.equal(config.cloud.baseUrl, "https://htmlshare.si");
+  assert.equal(config.selfhost, undefined);
+});
+
 test("P-05 cloud adapter remains weakly coupled to CLI and registry", () => {
   const allowed = new Set(["src/adapters/index.js", "src/cli/publish.js"]);
   const queue = [join(repoRoot, "src")];

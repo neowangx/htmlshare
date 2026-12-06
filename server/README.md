@@ -4,6 +4,10 @@ This directory contains a small compatible server for users who want to publish 
 
 It implements the core HTTP API documented in [../docs/04-数据模型与API契约.md](../docs/04-数据模型与API契约.md): create/update/delete pages, metadata lookup, access-code gate, unlock cookies, rate limiting, and version retention.
 
+## Bring your own address
+
+Choose the domain, subdomain, or local network address for your deployment. The self-hosted server does not maintain a domain or suffix allowlist. Set its optional `PUBLIC_BASE` to the address readers will use, including the scheme and port where applicable. Set the CLI’s `selfhost.baseUrl` to your own endpoint via `htmlshare config selfhost --base-url`.
+
 ## Document Console
 
 Open `https://<your-host>/console` and sign in with the deployment's `UPLOAD_TOKEN`. The browser keeps a signed session; the token itself is not stored in a browser cookie.
@@ -21,7 +25,7 @@ Published HTML is served under a CSP sandbox without `allow-same-origin`, while 
 Start the server with a token and data directory:
 
 ```bash
-PORT=8090 UPLOAD_TOKEN=change-me DATA_DIR=./data node server/server.js
+PORT=8090 UPLOAD_TOKEN=change-me SESSION_SECRET="$(openssl rand -hex 32)" DATA_DIR=./data node server/server.js
 ```
 
 Then configure the CLI from another shell:

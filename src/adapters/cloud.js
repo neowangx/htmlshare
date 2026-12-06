@@ -146,7 +146,7 @@ function sleep(ms) {
 
 export async function loginCloud({ baseUrl, configDir, stdout, stderr, fetchFn = fetch, intervalMs = null } = {}) {
   const config = loadConfig(configDir);
-  const targetBaseUrl = normalizeBaseUrl(baseUrl || config.cloud?.baseUrl || "https://htmlshare.app");
+  const targetBaseUrl = normalizeBaseUrl(baseUrl || config.cloud?.baseUrl || "https://htmlshare.si");
   const deviceResponse = await fetchFn(`${targetBaseUrl}/api/auth/device`, { method: "POST" });
   if (!deviceResponse.ok) {
     throw new AdapterError("INTERNAL", `device login failed with ${deviceResponse.status}`, { status: deviceResponse.status });

@@ -36,12 +36,14 @@
   "defaults": { "template": "auto", "style": "auto", "code": "auto" },
                                         // code: auto|none|<固定码>
   "selfhost": { "baseUrl": "https://x.example.com", "uploadToken": "..." },
-  "cloud":    { "baseUrl": "https://htmlshare.app", "token": "..." },
+  "cloud":    { "baseUrl": "https://cloud.example.com", "token": "..." },
   "vercel":   { "project": "htmlshare-pages" },
   "cloudflare": { "project": "htmlshare-pages" },
   "footerBadge": true
 }
 ```
+
+`selfhost.baseUrl` 使用部署者自己的地址，支持自有域名、子域名、内网主机或本机地址。官方默认地址只用于未指定地址的 `htmlshare login` 云托管登录；显式参数和已保存的云地址优先。
 
 ### 2.2 manifest.json（`~/.config/htmlshare/manifest.json`）
 

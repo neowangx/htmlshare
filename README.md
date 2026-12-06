@@ -35,7 +35,7 @@ node ./bin/htmlshare.js --help
 
 After install, ask your agent to share a file, or run `htmlshare publish ./note.md`. htmlshare keeps a faithful original view and, for Markdown, lets the host agent add an enhanced reading view.
 
-The hosted service is designed for publishing without running a server. See the [hosted service guide](https://linkadc.com/guide#mcp) before connecting. For self-hosting or other providers, configure your own server, Vercel, or Cloudflare.
+The official hosted service uses `htmlshare.si`. Self-hosted servers use the operator’s chosen address without a domain suffix allowlist. See the [hosted service guide](https://linkadc.com/guide#mcp) before connecting. For self-hosting or other providers, configure your own server, Vercel, or Cloudflare.
 
 ## What Is Open Source
 
@@ -183,4 +183,4 @@ Prefer `htmlshare config selfhost --base-url https://share.example.com --token-s
 
 For deployment use `server/deploy.sh user@host 8090 --token-stdin < /secure/path/upload-token`. SSH receives the deployment script over stdin; Docker reads a temporary private env-file which is removed on exit. Remote root/Docker administrators can still inspect container environment variables. This does not replace a dedicated secrets manager. Never enable shell tracing around secret input.
 
-For HTTPS reverse proxies, set `PUBLIC_BASE` (or deployment script `HTMLSHARE_PUBLIC_BASE`) to the exact external scheme, host and port. The cloud admin checks POST origins against that value; an internal HTTP URL or missing setting can cause legitimate requests to be rejected. Fix the public origin configuration rather than disabling CSRF protection.
+For a self-hosted server behind an HTTPS reverse proxy, set `PUBLIC_BASE` (or the deployment script’s `HTMLSHARE_PUBLIC_BASE`) to your own external scheme, host and port. This is the address used to construct share links.
