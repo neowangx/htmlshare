@@ -567,3 +567,26 @@ test("list includes an expires column", async () => {
   await run(["list"], publishDeps(h, adapter));
   assert.match(h.out(), /\texpires/);
 });
+
+test("new cloud shares prefer the server-generated access code and updates keep that code", async () => {
+  const h = harness();
+  const file = join(h.root, "cloud.md");
+  writeFileSync(file, "# Cloud page");
+  const calls = [];
+  const adapter = mockAdapter({ gate: "server" });
+  adapter.publish = async input => {
+    calls.push(input);
+    return { id: "abc234", url: "https://mock/s/abc234/", version: input.id ? 2 : 1,
+      ...(input.meta.generateAccessCode ? { accessCode: "M7?9#Example" } : {}) };
+  };
+  const args = ["publish", file, "--target", "cloud", "--no-expires"];
+  const deps = { ...h, config: { defaultTarget: "cloud" }, adapters: { cloud: adapter } };
+
+  assert.equal(await run(args, deps), 0);
+  assert.equal(calls[0].meta.generateAccessCode, true);
+  assert.match(h.out(), /CODE: M7\?9#Example/);
+  assert.equal(await run(args, deps), 0);
+  assert.equal(calls[1].id, "abc234");
+  assert.equal(calls[1].meta.generateAccessCode, undefined);
+  assert.equal(calls[1].meta.code, "M7?9#Example");
+});

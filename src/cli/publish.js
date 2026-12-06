@@ -382,6 +382,7 @@ async function publishCommand(file, flags, deps) {
   const meta = {
     title,
     code,
+    ...(target === "cloud" && !existing && !explicit ? { generateAccessCode: true } : {}),
     setCode: explicit,
     expiresAt,
     // Rendering is A2UI-driven now; "template" persists only as an opaque storage label so the
@@ -393,13 +394,14 @@ async function publishCommand(file, flags, deps) {
 
   try {
     const result = await withRetry(() => adapter.publish({ html: uploadHtml, id: existing?.id || null, meta, config }), stderr);
+    const actualCode = result.accessCode ?? code;
     const now = new Date().toISOString();
     upsert({
       source: absPath,
       target,
       id: result.id,
       url: result.url,
-      code,
+      code: actualCode,
       title,
       template: meta.template,
       style: meta.style,
@@ -408,7 +410,7 @@ async function publishCommand(file, flags, deps) {
       updatedAt: now
     }, configDir);
     stdout.write(`URL: ${result.url}\n`);
-    stdout.write(`CODE: ${code || "none"}\n`);
+    stdout.write(`CODE: ${actualCode || "none"}\n`);
     return 0;
   } catch (error) {
     if (error instanceof AdapterError) {

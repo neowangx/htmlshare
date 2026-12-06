@@ -112,6 +112,7 @@ export async function publish({ html, id = null, meta = {}, config, fetchFn } = 
   };
   // Contract §6.1: PUT keeps the existing code unless a `code` field is present.
   if (!id || meta.setCode) body.code = meta.code ?? null;
+  if (!id && meta.generateAccessCode) body.generateAccessCode = true;
 
   if (id) {
     const result = await request(`/api/pages/${encodeURIComponent(id)}`, { method: "PUT", body, config, fetchFn });
