@@ -155,7 +155,7 @@ export async function unpublish({ id })   // → void，幂等
 **POST /api/auth/device** → 201 `{ "deviceCode":"...", "userCode":"HXK-29P", "verificationUrl":"https://<BASE_URL>/activate", "expiresIn":600, "interval":5 }`
 **POST /api/auth/token** `{ "deviceCode":"..." }` → 200 `{ "token":"..." }` | 428 `{"error":"AUTH_PENDING"}` | 410 过期
 （激活页流程：用户浏览器打开 verificationUrl → 输 userCode + 邮箱 → 邮件验证码 → 绑定并放行 token。）
-**GET /api/me** （Bearer）→ `{ "email","plan":"free|pro","usage":{"pages":12,"limitPages":20} }`
+**GET /api/me** （Bearer）→ `{ "email","plan":"free|pro|plus","usage":{"pages":12,"limitPages":20} }`
 cloud 复用 §6.1 的页面列表/恢复/永久删除接口，并强制按登录用户 `owner_id` 隔离；用户无权获知其他用户页面是否存在。
 
 `/console` 的变更表单必须校验短期 CSRF 令牌。由于分享页允许保留自身脚本且与控制台可能同域，实际内容响应还必须带不含 `allow-same-origin` 的 CSP `sandbox`，使发布页处于不透明源；控制台响应使用 `Cache-Control: no-store`。
@@ -212,3 +212,29 @@ usage_events (id PK, owner_id, kind TEXT/*publish|view*/, page_id, at)
 - 双模式开关：`#hs-toggle` 元素，两版内容分别在 `#hs-enhanced` 与 `#hs-faithful`，切换仅改 `hidden` 属性；无增强版时不渲染开关。
 - 长内容目录（D19）：增强正文放在 `.hs-enhanced-content`；公共包壳层提供视口固定的 `#hs-toc-trigger` 与可收起的 `#hs-toc`。浏览器测得增强正文 `scrollHeight > 2 * innerHeight` 且正文内至少有 2 个非 Hero 的 `h2/h3/h4` 时，补齐唯一锚点并显示入口；否则入口与目录保持 `hidden`。桌面目录为侧边浮层抽屉，窄屏为底部面板；目录链接使用页内 fragment，当前章节链接带 `aria-current="location"`，入口显示 `当前序号/总数`。支持入口、关闭按钮、遮罩、Escape 与目录项收起；切回忠实版时自动关闭并隐藏。
 - 页脚固定 `.hs-footer`（footerBadge=false 时整块不输出）；`<meta name="robots" content="noindex">` 恒在。
+
+
+## 2026-11-16 商业化预览增补（未上线）
+- 云端新增 GET `/`、`/pricing`、`/self-host`、`/upgrade` 公共介绍页与 GET `/api/plans` 套餐目录。价格标记为建议草案，checkoutEnabled 固定 false，不收款、不授予权益。
+- POST `/api/billing/checkout` 返回 503 / BILLING_UNAVAILABLE；不得按前端传入 plan 更改权益。
+- `/api/me` 用户响应新增 limits、storageBytes、upgradeUrl，原字段保留。
+- QUOTA_EXCEEDED 响应新增 upgradeUrl，HTTP 状态与原 error/message 不变。
+- 更新存储配额按“已有留存版本 + 新版本 - 本次实际淘汰版本”计算，不将被保留的当前版本减掉。单进程同步存储，禁止多进程共享 dataDir。
+
+### 本地安全加固补充
+- Admin 所有已认证 POST 操作（含退出）要求会话绑定的 CSRF 值，可由表单 `csrf` 或 `X-CSRF-Token` 提供；缺失或伪造返回 403。登录与变更拒绝跨站 Origin / Sec-Fetch-Site。
+- `config selfhost --token-stdin` 从管道/重定向读取单行令牌，最多 8192 字节，不能与 --token 同用；原 --token 保留兼容。配置每次原子保存创建 0600 文件，安全替换原有配置但不在只读加载时改变权限。
+- `server/deploy.sh user@host port --token-stdin` 支持安全输入；原位置参数仍接受但告警。远程脚本通过 SSH 标准输入传递；容器通过临时 0600 env-file 接收令牌，脚本结束清理。
+
+
+### 2026-11-16 当前商业套餐与官网契约（覆盖同日早期价格草案）
+- 公共页：/、/pricing、/guide、/self-host、/privacy、/upgrade。官网为静态介绍，不接收账号/用户上传。
+- GET /api/plans：currency=USD；priceStatus=confirmed；availability=not_open；checkoutEnabled=false；plans 为 free（7天/0/1GB）、pro（5美元/月/1GB）、plus（15美元/月/5GB）。各 plan 的 limits 来自实际商业限制函数；价格确认与服务开放分开。
+- 商业账号 trial_started_at 非空：free/pro 默认 10,000 个未删除页面、1,000,000,000 字节；plus 默认 50,000 页面、5,000,000,000 字节。FREE_PAGES/PRO_PAGES/PLUS_PAGES 可设置更低运行上限，目录必须同步反映。maxPageBytes 维持原安全规则，完整 JSON 另有请求上限。
+- getPlanLimits 保留旧 free/pro 默认 20/500 页和旧空间；getUserLimits 根据商业标记选择，旧账号不自动迁移。Plus 仅支持新商业账号，必须有未来带时区 paidUntil；setUserPlan 可录入 pro/plus 但不验证支付。不可缩短现有 paidUntil。
+- 试用七天、到期停分享/发布而保留管理与导出、已删除内容的独立生命周期保持原规则。所有留存版本计费。1 GB=10亿字节，100 KB=100,000字节；估算页数为 min(页数上限,floor(空间/(每页大小×留存版本数)))。
+- OAuth 未接入，任何 /api/auth/* 外部提供商回调不创建会话，官网不展示第三方登录按钮。后续须有 state/PKCE、固定回调、OIDC验证、登录CSRF和显式绑定测试后才可启用。
+
+### 官方云端 MCP（Agent）
+
+官方托管版在控制域提供远程 MCP，校验独立账号级发布令牌，分享链接来自独立内容域。自托管发布契约仍为现有 CLI 与 REST 端点。新手动付费权益必须写明有效期并记录变更，付款核验由运营完成。用户可在控制台申请 Pro 或 Plus、查看账号状态并管理自己的分享。

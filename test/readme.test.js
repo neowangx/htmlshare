@@ -44,9 +44,9 @@ test("G-01 README local links and screenshot assets exist", () => {
   assert.equal(existsSync(join(repoRoot, "examples", "screenshots", "overview.svg")), true);
 });
 
-test("G-01 README states cloud boundary, free quota, and access-code honesty", () => {
+test("G-01 README states the cloud boundary, current plans, and access-code honesty", () => {
   assert.match(readme, /official hosted cloud server implementation is not part of the open-source product/i);
-  assert.match(readme, /100MB free storage/);
+  assert.match(readme, /seven-day 1 GB trial, Pro at \$5\/month for 1 GB, and Plus at \$15\/month for 5 GB/);
   assert.match(readme, /lightweight sharing protection, not strong secrecy/i);
   assert.match(readme, /faithful original view is always/);
 });

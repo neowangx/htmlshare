@@ -37,7 +37,7 @@ async function parseError(response) {
   }
 }
 
-async function request(path, { method, body, config }) {
+async function request(path, { method, body, config, fetchFn = fetch }) {
   const settings = selfhostConfig(config);
   const baseUrl = normalizeBaseUrl(settings.baseUrl);
   const uploadToken = settings.uploadToken;
@@ -47,7 +47,7 @@ async function request(path, { method, body, config }) {
 
   let response;
   try {
-    response = await fetch(`${baseUrl}${path}`, {
+    response = await fetchFn(`${baseUrl}${path}`, {
       method,
       headers: {
         "content-type": "application/json",
@@ -76,7 +76,7 @@ export async function detect(config) {
   return { available: true };
 }
 
-export async function publish({ html, id = null, meta = {}, config } = {}) {
+export async function publish({ html, id = null, meta = {}, config, fetchFn } = {}) {
   const body = {
     html,
     id,
@@ -95,7 +95,7 @@ export async function publish({ html, id = null, meta = {}, config } = {}) {
   if (!id || meta.setCode) body.code = meta.code ?? null;
 
   const path = id ? `/api/pages/${encodeURIComponent(id)}` : "/api/pages";
-  const result = await request(path, { method: id ? "PUT" : "POST", body, config });
+  const result = await request(path, { method: id ? "PUT" : "POST", body, config, fetchFn });
   // The share URL always comes from the configured baseUrl, never from the server's response:
   // this is the user's own host, so their config is the authority on how it should be reached
   // (www vs apex). The server derives its own base from PUBLIC_BASE, falling back to a plain

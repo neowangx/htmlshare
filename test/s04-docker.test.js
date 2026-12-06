@@ -23,7 +23,9 @@ test("S-04 deploy.sh implements build, transfer, run, persistent volume, and hea
   accessSync(scriptPath, constants.X_OK);
   const script = readFileSync(scriptPath, "utf8");
 
-  assert.match(script, /Usage: .* <user@host> <port> <token>/);
+  assert.match(script, /Usage: .* <user@host> <port> --token-stdin/);
+  assert.match(script, /Legacy: .* <user@host> <port> <token>/);
+  assert.match(script, /shell history\/process arguments/);
   assert.match(script, /docker build -f "\$ROOT_DIR\/server\/Dockerfile"/);
   assert.match(script, /docker save "\$IMAGE_NAME"/);
   assert.match(script, /scp "\$ARCHIVE"/);
@@ -32,6 +34,9 @@ test("S-04 deploy.sh implements build, transfer, run, persistent volume, and hea
   assert.match(script, /-v \$\(quote "\$\{VOLUME_NAME\}:\/data"\)/);
   assert.match(script, /curl -fsS "\$\{PUBLIC_BASE\}\/healthz"/);
   // Session-cookie secret must be provisioned (B3) and internal ops paths must not leak (D16).
-  assert.match(script, /-e SESSION_SECRET=/);
+  assert.match(script, /SESSION_SECRET=\$SESSION_SECRET/);
+  assert.match(script, /--env-file/);
+  assert.match(script, /ssh "\$HOST" bash -s/);
+  assert.doesNotMatch(script, /echo "uploadToken=/);
   assert.doesNotMatch(script, /infrastructure\.md/);
 });

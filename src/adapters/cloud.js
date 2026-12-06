@@ -116,7 +116,7 @@ export async function publish({ html, id = null, meta = {}, config, fetchFn } = 
   if (id) {
     const result = await request(`/api/pages/${encodeURIComponent(id)}`, { method: "PUT", body, config, fetchFn });
     const settings = cloudConfig(config);
-    return { id, url: `${normalizeBaseUrl(settings.baseUrl)}/s/${id}/`, version: result.version };
+    return { id, url: result.url || `${normalizeBaseUrl(settings.baseUrl)}/s/${id}/`, version: result.version };
   }
 
   return request("/api/pages", { method: "POST", body, config, fetchFn });

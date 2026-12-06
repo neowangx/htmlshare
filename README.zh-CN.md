@@ -38,7 +38,7 @@ htmlshare --help
 htmlshare publish ./note.md
 ```
 
-官方 Studio/云服务是默认零配置路径：运行 `htmlshare login` 登录后，不需要自己搭服务器即可发布，并获得 100MB 免费空间。需要更多空间时，可以升级官方服务；也可以切换到自己的 Vercel、Cloudflare 或兼容自托管服务。
+官方云托管无需自备服务器，MCP 由官方托管服务提供。接入方式见[云端使用指南](https://linkadc.com/guide#mcp)。自托管版使用 CLI 与发布 API，也可选择自己的 Vercel 或 Cloudflare。
 
 ## 开源范围
 
@@ -59,7 +59,7 @@ htmlshare 可以和 mdshare 共存。命令、配置、缓存和 manifest 路径
 | Cloudflare Pages | 用自己的 Cloudflare 账号静态托管 | Wrangler 登录 | 静态加密壳 |
 | selfhost | 你自己的兼容服务端 | base URL + upload token | 服务端门禁 |
 
-官方云默认提供 100MB 免费空间。更大的官方配额需要付费；Vercel 和 Cloudflare 的用量取决于你自己的账号。
+官方云有 7 天试用（1 GB）、Pro（$5/月，1 GB）和 Plus（$15/月，5 GB）。Vercel 和 Cloudflare 的用量取决于自己的账号。
 
 如果你有自己的 VPS 或主机，建议先配置 `selfhost`，后续发布就走自己的服务端。如果没有 VPS，或者想跳过主机配置，可以直接使用 Cloudflare Pages 或 Vercel。
 

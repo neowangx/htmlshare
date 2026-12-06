@@ -8,6 +8,9 @@ Publish AI-generated Markdown or self-contained HTML as a polished shareable pag
 
 ![htmlshare page overview](examples/screenshots/overview.svg)
 
+
+**Agent integration:** Official hosted accounts can use the cloud MCP service when available. Self-hosted deployments use the CLI and the self-host API. See the [hosted service guide](https://linkadc.com/guide#mcp).
+
 ## 30-Second Start
 
 Install with one line (detects Claude Code, Codex, OpenClaw, and Hermes and installs into each):
@@ -32,7 +35,7 @@ node ./bin/htmlshare.js --help
 
 After install, ask your agent to share a file, or run `htmlshare publish ./note.md`. htmlshare keeps a faithful original view and, for Markdown, lets the host agent add an enhanced reading view.
 
-Official Studio/cloud is the default zero-setup path: sign in with `htmlshare login`, publish without managing a server, and start with 100MB free storage. Need more space? Upgrade the official service, or configure your own Vercel, Cloudflare, or compatible self-hosted target.
+The hosted service is designed for publishing without running a server. See the [hosted service guide](https://linkadc.com/guide#mcp) before connecting. For self-hosting or other providers, configure your own server, Vercel, or Cloudflare.
 
 ## What Is Open Source
 
@@ -51,7 +54,7 @@ htmlshare can coexist with mdshare. Commands, config, cache, and manifest paths 
 | Cloudflare Pages | static hosting on your own account | Wrangler login | static encrypted shell |
 | selfhost | your own compatible server | base URL + upload token | server-side gate |
 
-Official cloud starts with 100MB free storage. Larger official quotas are paid; Vercel and Cloudflare usage depends on your own accounts.
+The hosted catalog has a seven-day 1 GB trial, Pro at $5/month for 1 GB, and Plus at $15/month for 5 GB. Vercel and Cloudflare usage depends on your own accounts.
 
 If you have your own VPS or server, configure `selfhost` first and publish through your own endpoint. If you do not have one, skip that setup and use Cloudflare Pages or Vercel instead.
 
@@ -146,7 +149,7 @@ After that, installed usage can use the shorter `htmlshare config selfhost ...` 
 
 htmlshare 是一个跨 agent 的开源发布 skill：把 AI 生成的 Markdown 或自包含 HTML 变成可分享网页，返回链接和访问码。Markdown 会保留「原文版」，也可以由宿主 agent 生成「增强版」方便阅读。
 
-默认路径是官方 Studio/云服务：用户不用配置服务器，登录后获得 100MB 免费空间；更多空间需要付费扩容，也可以改用自己的 Vercel、Cloudflare 或兼容自托管服务。官方云服务端代码不作为开源产品发布，开源仓提供 CLI、skill、模板/风格、设置项、适配器和协议。
+官方托管方案无需自备服务器，提供 7 天试用（1 GB）、Pro（$5/月，1 GB）与 Plus（$15/月，5 GB）。开放情况以官网为准。自托管版使用 CLI 与发布 API。
 
 ### 安装
 
@@ -174,3 +177,10 @@ curl -fsSL https://raw.githubusercontent.com/neowangx/htmlshare/main/install.sh 
 - **忘了访问码？** 运行 `htmlshare list`，`code` 列即是。
 - **静态目标（Vercel/Cloudflare）安全吗？** 页面本体用访问码在浏览器端 AES-256-GCM 加密，`--public` 才是明文公开。访问码是轻量保护，不适合强机密。
 - **官方云不可用？** 加 `--target vercel`（或 `cloudflare`/`selfhost`）切换，各目标互不影响。
+
+## Safer self-host credentials
+Prefer `htmlshare config selfhost --base-url https://share.example.com --token-stdin < /secure/path/upload-token` over putting a token in command arguments. Keep the input file private. The legacy `--token` remains compatible but can be visible in shell history/process arguments. Saved configuration is atomically replaced with an owner-only 0600 file; existing configuration data is preserved. Read-only loading does not change permissions.
+
+For deployment use `server/deploy.sh user@host 8090 --token-stdin < /secure/path/upload-token`. SSH receives the deployment script over stdin; Docker reads a temporary private env-file which is removed on exit. Remote root/Docker administrators can still inspect container environment variables. This does not replace a dedicated secrets manager. Never enable shell tracing around secret input.
+
+For HTTPS reverse proxies, set `PUBLIC_BASE` (or deployment script `HTMLSHARE_PUBLIC_BASE`) to the exact external scheme, host and port. The cloud admin checks POST origins against that value; an internal HTTP URL or missing setting can cause legitimate requests to be rejected. Fix the public origin configuration rather than disabling CSRF protection.

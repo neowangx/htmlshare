@@ -23,7 +23,7 @@ function gateOf(adapter, target) {
 const TARGETS = new Set(["selfhost", "cloud", "vercel", "cloudflare"]);
 const STYLES = new Set(["auto", "clinical", "minimal", "editorial", "darktech"]);
 
-const BOOLEAN_FLAGS = new Set(["public", "force", "json", "yes", "no-expires", "off"]);
+const BOOLEAN_FLAGS = new Set(["public", "force", "json", "yes", "no-expires", "off", "token-stdin"]);
 
 function parseArgs(argv) {
   const [command, ...rest] = argv;
@@ -225,7 +225,22 @@ async function configCommand(parsed, deps) {
 
   if (subcommand === "selfhost") {
     const baseUrl = parsed.flags["base-url"] || parsed.flags.baseUrl || await promptValue(deps, "selfhost baseUrl");
-    const uploadToken = parsed.flags.token || await promptValue(deps, "selfhost uploadToken");
+    if (parsed.flags.token && parsed.flags["token-stdin"]) {
+      stderr.write("CONFIG: choose --token or --token-stdin, not both\n"); return 2;
+    }
+    let uploadToken = parsed.flags.token;
+    if (parsed.flags["token-stdin"]) {
+      const input = deps.stdin || process.stdin;
+      if (input.isTTY) { stderr.write("CONFIG: --token-stdin requires piped input\n"); return 2; }
+      const chunks = []; let bytes = 0;
+      for await (const chunk of input) {
+        bytes += Buffer.byteLength(chunk);
+        if (bytes > 8192) { stderr.write("CONFIG: token input too large\n"); return 2; }
+        chunks.push(Buffer.from(chunk));
+      }
+      uploadToken = Buffer.concat(chunks).toString("utf8").trim();
+      if (/[\r\n]/.test(uploadToken)) { stderr.write("CONFIG: token must be one line\n"); return 2; }
+    } else if (!uploadToken) uploadToken = await promptValue(deps, "selfhost uploadToken");
     if (!baseUrl || !uploadToken) {
       stderr.write("CONFIG: selfhost requires --base-url and --token in non-interactive mode\n");
       return 2;
