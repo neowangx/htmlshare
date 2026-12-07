@@ -9,7 +9,7 @@ Publish AI-generated Markdown or self-contained HTML as a polished shareable pag
 ![htmlshare page overview](examples/screenshots/overview.svg)
 
 
-**Official cloud and MCP.** The website is live. Public registration, login, publishing, and MCP are still closed. See the [official MCP guide](https://htmlshare.si/guide#mcp).
+**Official cloud and MCP.** Start a trial with an account key. Publish using the open-source CLI or the hosted MCP service. See the [official guide](https://htmlshare.si/guide).
 
 ## 30-Second Start
 
@@ -35,7 +35,7 @@ node ./bin/htmlshare.js --help
 
 After install, ask your agent to share a file, or run `htmlshare publish ./note.md`. htmlshare keeps a faithful original view and, for Markdown, lets the host agent add an enhanced reading view.
 
-Once official cloud access opens, `htmlshare login` on a fresh setup starts device login at `https://htmlshare.si`. Verify your email in the browser. No private invitation is needed. For MCP, sign in to the hosted console, issue a publish token, and follow the [official MCP guide](https://htmlshare.si/guide#mcp).
+Register at [htmlshare.si](https://htmlshare.si/register) and save your account key when it is shown. On a fresh setup, `htmlshare login` starts device login at `https://htmlshare.si`. Enter the device code and account key in that browser form. For MCP, issue a separate publish token in the hosted console and follow the [official MCP guide](https://htmlshare.si/guide#mcp).
 
 ## What Is Open Source
 
@@ -49,17 +49,17 @@ htmlshare can coexist with mdshare. Commands, config, cache, and manifest paths 
 
 | Target | Best For | Setup | Access Code |
 |---|---|---|---|
-| Official cloud | managed sharing and MCP | `htmlshare login` after public launch | server-side gate |
+| Official cloud | managed sharing and MCP | `htmlshare login` with an account key | server-side gate |
 | Private invitation | a compatible instance someone invited you to | `htmlshare login <hsi_...>` | server-side gate |
 | Vercel | static hosting on your own account | Vercel CLI login | static encrypted shell |
 | Cloudflare Pages | static hosting on your own account | Wrangler login | static encrypted shell |
 | selfhost | your own compatible server | base URL + upload token | server-side gate |
 
-The hosted catalog has a seven-day 1 GB trial, Pro at $5/month for 1 GB, and Plus at $15/month for 5 GB. Vercel and Cloudflare usage depends on your own accounts.
+The hosted catalog has a seven-day 1 GB trial, Pro at $5/month for 1 GB, and Plus at $15/month for 5 GB. Paid plans are activated manually. Online checkout is unavailable. Vercel and Cloudflare usage depends on your own accounts.
 
 A private `hsi_` invitation uses the server address embedded in the invite. For self-hosting, configure `selfhost` with your own domain, subdomain, or local address and use the CLI or publishing API. Static hosting on Vercel or Cloudflare Pages uses your own provider account.
 
-After deploying the self-hosted server, open `/console` and sign in with `UPLOAD_TOKEN` to manage the authoritative live inventory: active, offline, and expired pages; expiry/access-code changes; restore; and permanent deletion. The official cloud `/console` uses email verification and scopes every document to its owner; the operations `/admin` remains account- and quota-focused.
+After deploying the self-hosted server, open `/console` and sign in with `UPLOAD_TOKEN` to manage the authoritative live inventory: active, offline, and expired pages; expiry/access-code changes; restore; and permanent deletion. The official cloud `/console` uses the account key and scopes every document to its owner; the operations `/admin` remains account- and quota-focused.
 
 ## Templates And Styles
 
