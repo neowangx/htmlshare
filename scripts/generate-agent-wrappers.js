@@ -21,6 +21,10 @@ Codex CLI basis: verified locally against codex-cli 0.142.5 on 2026-07-04; user-
 
 ${section("When To Use")}
 
+## Publishing Targets
+
+${section("Publishing Targets")}
+
 ## Publish Flow
 
 ${section("Publish Flow")}
@@ -57,6 +61,10 @@ ${basis}
 ## When To Use
 
 ${section("When To Use")}
+
+## Publishing Targets
+
+${section("Publishing Targets")}
 
 ## Publish Flow
 

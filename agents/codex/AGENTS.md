@@ -9,6 +9,25 @@ Use this skill when the user wants to publish, share, or update a Markdown/HTML 
 
 Do not use it for strong secrets, private credentials, legal evidence, or anything that should never leave the machine.
 
+## Publishing Targets
+
+Keep using the configured target unless the user chooses another one. When no target is configured, use the path the user asked for. If they have no preference, explain the official managed option and its current availability before offering another target.
+
+- **Official cloud and MCP.** The official website is live. Public registration, login, publishing, and MCP are still closed. If the user wants official hosting, share the [official MCP guide](https://htmlshare.si/guide#mcp) and explain the current availability. Once access opens, a fresh `htmlshare login` starts device login at `https://htmlshare.si` with email verification. No private invitation is required. For Agent MCP publishing, have the user issue a publish token in the hosted console and connect according to the guide.
+- **Self-hosting.** Use `htmlshare config selfhost --base-url <url> --token <token>` with the operator’s own address, then publish through the CLI. Vercel and Cloudflare Pages are optional static targets on the user’s own accounts.
+
+**Private invitation.**
+
+An `hsi_` string is a one-time invitation to the instance specified by the issuer. To use that instance, run:
+
+```bash
+htmlshare login <hsi_...>
+```
+
+That single command redeems the code, saves a per-user token, and sets this cloud as the default publish target — the blob already contains the server address, so you do not need `--base-url` or any other config. After it prints `LOGIN: cloud ready`, publish normally; shares go to that shared cloud and are subject to the quota the host set. Tell the user this is a shared service provided by whoever gave them the code, so the usual "access code is lightweight protection, not strong secrecy" caveat still applies, and their content lives on that host's server.
+
+If a friend loses their machine, the host reissues a fresh `hsi_` code; running `htmlshare login <new-blob>` again restores access to the same space.
+
 ## Publish Flow
 
 1. Identify the source file. If the user has not named one, ask for the file path.
@@ -115,7 +134,7 @@ If upload fails, report the failure and mention that the rendered artifact is ca
 
 If a referenced local file is missing, unreadable, unsafe as an image (for example active SVG), or the local-resource total exceeds the collector limit, publishing stops before upload. Fix/remove the broken reference and retry; never claim a page was shared while keeping a known broken local link.
 
-If no target is configured, first check whether someone has given the user an `hsi_` invite code — if so, that is the intended target: enroll with `htmlshare login <hsi_...>` (see **Cloud Invite** above) and publish there. Otherwise follow the CLI guidance: if the user has a VPS or server, help them configure `selfhost` first with `htmlshare config selfhost --base-url <url> --token <token>`; if they do not have a VPS or want to skip host setup, help them use Cloudflare Pages (`npx wrangler login`) or another available static target.
+If no target is configured, follow **Publishing Targets** above. Keep the user’s file local until the chosen target is available and configured.
 
 ## Response Template
 
