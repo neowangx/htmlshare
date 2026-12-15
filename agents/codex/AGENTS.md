@@ -13,7 +13,7 @@ Do not use it for strong secrets, private credentials, legal evidence, or anythi
 
 Keep using the configured target unless the user chooses another one. When no target is configured, use the path the user asked for. If they have no preference, explain the official managed option and its current availability before offering another target.
 
-- **Official cloud and MCP.** For official hosting, direct the user to [register](https://htmlshare.si/register) and save the account key. A fresh `htmlshare login` starts device login at `https://htmlshare.si`. The user enters the device code and their account key in the official browser form. Keep the account key out of the conversation. For Agent MCP publishing, have the user issue a separate token in the hosted console and follow the [official MCP guide](https://htmlshare.si/guide#mcp).
+- **Official cloud and MCP.** For official hosting, direct the user to [register](https://htmlshare.si/register) with Google or GitHub. Ask them to use the same provider on each visit. A fresh `htmlshare login` opens device authorization at `https://htmlshare.si`. The user signs in and enters the device code from their own terminal. Keep credentials and codes out of chat. For MCP, the first eligible web console sign-in displays a publish token once. The user can replace or revoke it in the console. Follow the [official MCP guide](https://htmlshare.si/guide#mcp).
 - **Self-hosting.** Use `htmlshare config selfhost --base-url <url> --token <token>` with the operator’s own address, then publish through the CLI. Vercel and Cloudflare Pages are optional static targets on the user’s own accounts.
 
 **Private invitation.**

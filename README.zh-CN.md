@@ -6,7 +6,7 @@
 
 ![htmlshare 页面概览](examples/screenshots/overview.svg)
 
-**官方云与 MCP。** 注册后凭账号密钥登录，可通过开源 CLI 或官方云 MCP 发布。接入方式见[官方指南](https://htmlshare.si/zh/guide)。
+**官方云与 MCP。** 使用 Google 或 GitHub 登录，可通过开源 CLI 或官方云 MCP 发布。接入方式见[官方指南](https://htmlshare.si/zh/guide)。
 
 ## 30 秒开始
 
@@ -40,7 +40,7 @@ htmlshare --help
 htmlshare publish ./note.md
 ```
 
-在[官方云注册](https://htmlshare.si/register)并保存只显示一次的账号密钥。全新配置下运行 `htmlshare login`，在官方域名的浏览器页面输入设备码和账号密钥。使用 MCP 时，在云控制台签发独立的发布令牌，按[官方 MCP 指南](https://htmlshare.si/zh/guide#mcp)连接。
+用 Google 或 GitHub 在[官方云注册](https://htmlshare.si/register)。后续使用同一平台登录，邮箱相同的账号不会自动合并。运行 `htmlshare login`，在 `https://htmlshare.si` 的浏览器页面登录后，只输入自己终端里的设备码。在试用或付费期内首次登录控制台时，请保存自动生成的 MCP 发布令牌。令牌只显示一次，可在控制台重签或撤销。按[官方 MCP 指南](https://htmlshare.si/zh/guide#mcp)连接。
 
 ## 开源范围
 
@@ -56,7 +56,7 @@ htmlshare 可以和 mdshare 共存。命令、配置、缓存和 manifest 路径
 
 | 目标 | 适合场景 | 需要配置 | 访问码 |
 |---|---|---|---|
-| 官方云 | 托管分享与 MCP | 用账号密钥运行 `htmlshare login` | 服务端门禁 |
+| 官方云 | 托管分享与 MCP | 运行 `htmlshare login` 后用 Google 或 GitHub 授权 | 服务端门禁 |
 | 私有邀请 | 受邀使用他人运营的兼容实例 | `htmlshare login <hsi_...>` | 服务端门禁 |
 | Vercel | 用自己的 Vercel 账号静态托管 | Vercel CLI 登录 | 静态加密壳 |
 | Cloudflare Pages | 用自己的 Cloudflare 账号静态托管 | Wrangler 登录 | 静态加密壳 |
@@ -66,7 +66,7 @@ htmlshare 可以和 mdshare 共存。命令、配置、缓存和 manifest 路径
 
 私有 `hsi_` 邀请按邀请码内的地址连接。自托管版可把 `selfhost` 配置为自己的域名、子域名或内网地址，再通过 CLI 或发布 API 发布。也可以用自己的 Vercel 或 Cloudflare Pages 账号做静态托管。
 
-自托管服务部署后可打开 `/console`，用 `UPLOAD_TOKEN` 登录实时文档控制台；它直接读取服务端权威状态，可查看在线、已下线、已过期文档，并执行改期、改访问码、恢复或永久删除。官方云的 `/console` 使用账号密钥登录，每个用户只看到自己的文档；运营 `/admin` 不承担用户文档列表。
+自托管服务部署后可打开 `/console`，用 `UPLOAD_TOKEN` 登录实时文档控制台；它直接读取服务端权威状态，可查看在线、已下线、已过期文档，并执行改期、改访问码、恢复或永久删除。官方云的 `/console` 使用 Google 或 GitHub 登录，每个用户只看到自己的文档；运营 `/admin` 不承担用户文档列表。
 
 ## 模板与风格
 
