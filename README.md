@@ -35,7 +35,7 @@ node ./bin/htmlshare.js --help
 
 After install, ask your agent to share a file, or run `htmlshare publish ./note.md`. htmlshare keeps a faithful original view and, for Markdown, lets the host agent add an enhanced reading view.
 
-[Register](https://htmlshare.si/register) with Google or GitHub and use the same provider each time. Matching email addresses do not merge accounts. Run `htmlshare login`, sign in at `https://htmlshare.si`, and enter only the device code from your own terminal. For MCP, save the publish token shown once at your first eligible console sign-in. You can replace or revoke it in the console. See the [official MCP guide](https://htmlshare.si/guide#mcp).
+Run [`htmlshare connect`](https://htmlshare.si/guide#connect-agent) to reuse your official cloud login. On first use, sign in with Google or GitHub and approve only if the code matches your own terminal. Use `--no-browser` on a remote machine. Publishing follows your trial or paid term, including continuous renewals. Use `--target cloud` when publishing. The separate [MCP guide](https://htmlshare.si/guide#mcp) covers hosted MCP. Never paste credentials into chat.
 
 ## What Is Open Source
 
@@ -49,7 +49,7 @@ htmlshare can coexist with mdshare. Commands, config, cache, and manifest paths 
 
 | Target | Best For | Setup | Access Code |
 |---|---|---|---|
-| Official cloud | managed sharing and MCP | `htmlshare login` with Google or GitHub | server-side gate |
+| Official cloud | managed sharing and MCP | `htmlshare connect` with Google or GitHub | server-side gate |
 | Private invitation | a compatible instance someone invited you to | `htmlshare login <hsi_...>` | server-side gate |
 | Vercel | static hosting on your own account | Vercel CLI login | static encrypted shell |
 | Cloudflare Pages | static hosting on your own account | Wrangler login | static encrypted shell |
@@ -164,7 +164,7 @@ curl -fsSL https://raw.githubusercontent.com/neowangx/htmlshare/main/install.sh 
 
 ### 常用命令
 
-- `htmlshare login`：登录官方云（30 秒设备码）。
+- `htmlshare connect`：复用官方云登录，首次设备配对码有效期为 10 分钟。
 - `htmlshare publish ./note.md`：发布，返回链接与访问码。
 - `htmlshare list`：列出已发布页面，含访问码。
 - `htmlshare views ./note.md`：查看有多少位访客打开过（仅服务端目标，私密，只有你能看到）。

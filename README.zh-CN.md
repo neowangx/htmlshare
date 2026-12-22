@@ -40,7 +40,7 @@ htmlshare --help
 htmlshare publish ./note.md
 ```
 
-用 Google 或 GitHub 在[官方云注册](https://htmlshare.si/register)。后续使用同一平台登录，邮箱相同的账号不会自动合并。运行 `htmlshare login`，在 `https://htmlshare.si` 的浏览器页面登录后，只输入自己终端里的设备码。在试用或付费期内首次登录控制台时，请保存自动生成的 MCP 发布令牌。令牌只显示一次，可在控制台重签或撤销。按[官方 MCP 指南](https://htmlshare.si/zh/guide#mcp)连接。
+运行 [`htmlshare connect`](https://htmlshare.si/zh/guide#connect-agent) 复用官方云登录。首次使用时，在浏览器用 Google 或 GitHub 登录，只批准与自己终端显示一致的设备码。远程环境可加 `--no-browser`。发布权限跟随试用或付费期限，连续续费无需重配。发布时指定 `--target cloud`。独立的云端 MCP 见 [MCP 指南](https://htmlshare.si/zh/guide#mcp)。不要向聊天发送令牌。
 
 ## 开源范围
 
@@ -56,7 +56,7 @@ htmlshare 可以和 mdshare 共存。命令、配置、缓存和 manifest 路径
 
 | 目标 | 适合场景 | 需要配置 | 访问码 |
 |---|---|---|---|
-| 官方云 | 托管分享与 MCP | 运行 `htmlshare login` 后用 Google 或 GitHub 授权 | 服务端门禁 |
+| 官方云 | 托管分享与 MCP | 运行 `htmlshare connect` 后用 Google 或 GitHub 授权 | 服务端门禁 |
 | 私有邀请 | 受邀使用他人运营的兼容实例 | `htmlshare login <hsi_...>` | 服务端门禁 |
 | Vercel | 用自己的 Vercel 账号静态托管 | Vercel CLI 登录 | 静态加密壳 |
 | Cloudflare Pages | 用自己的 Cloudflare 账号静态托管 | Wrangler 登录 | 静态加密壳 |

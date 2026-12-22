@@ -144,7 +144,7 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export async function loginCloud({ baseUrl, configDir, stdout, stderr, fetchFn = fetch, intervalMs = null } = {}) {
+export async function loginCloud({ baseUrl, configDir, stdout, stderr, fetchFn = fetch, intervalMs = null, onPair } = {}) {
   const config = loadConfig(configDir);
   const targetBaseUrl = normalizeBaseUrl(baseUrl || config.cloud?.baseUrl || "https://htmlshare.si");
   const deviceResponse = await fetchFn(`${targetBaseUrl}/api/auth/device`, { method: "POST" });
@@ -152,11 +152,20 @@ export async function loginCloud({ baseUrl, configDir, stdout, stderr, fetchFn =
     throw new AdapterError("INTERNAL", `device login failed with ${deviceResponse.status}`, { status: deviceResponse.status });
   }
   const device = await deviceResponse.json();
-  stdout?.write(`Open: ${device.verificationUrl}\n`);
-  stdout?.write(`Code: ${device.userCode}\n`);
+  if (onPair) {
+    if (device.verificationUrl !== targetBaseUrl + "/activate" || !/^[A-Z2-9]{3}-[A-Z2-9]{3}$/.test(device.userCode) || !device.deviceCode) {
+      throw new AdapterError("INVALID_INPUT", "invalid pairing response");
+    }
+    onPair(device.userCode);
+  } else {
+    stdout?.write(`Open: ${device.verificationUrl}\n`);
+    stdout?.write(`Code: ${device.userCode}\n`);
+  }
 
+  const deadline = Date.now() + 600_000;
   const delay = intervalMs ?? Number(device.interval || 5) * 1000;
   while (true) {
+    if (Date.now() >= deadline) throw new AdapterError("EXPIRED", "设备码已过期");
     const tokenResponse = await fetchFn(`${targetBaseUrl}/api/auth/token`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -164,12 +173,13 @@ export async function loginCloud({ baseUrl, configDir, stdout, stderr, fetchFn =
     });
     if (tokenResponse.status === 200) {
       const body = await tokenResponse.json();
-      saveConfig({ ...config, defaultTarget: "cloud", cloud: { ...(config.cloud || {}), baseUrl: targetBaseUrl, token: body.token } }, configDir);
-      stdout?.write("LOGIN: cloud ready\n");
+      if (typeof body.token !== "string" || !body.token) throw new AdapterError("INVALID_INPUT", "missing login token");
+      saveConfig({ ...config, defaultTarget: onPair && config.defaultTarget || "cloud", cloud: { ...(config.cloud || {}), baseUrl: targetBaseUrl, token: body.token } }, configDir);
+      if (!onPair) stdout?.write("LOGIN: cloud ready\n");
       return { baseUrl: targetBaseUrl, token: body.token };
     }
     if (tokenResponse.status === 428) {
-      stderr?.write("LOGIN: waiting for activation\n");
+      if (!onPair) stderr?.write("LOGIN: waiting for activation\n");
       await sleep(delay);
       continue;
     }

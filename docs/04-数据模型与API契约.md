@@ -244,3 +244,6 @@ usage_events (id PK, owner_id, kind TEXT/*publish|view*/, page_id, at)
 ### 官方云端访问码生成
 
 云端允许账号设置之后生成的访问码长度（4–64）及数字、英文字母、符号三类字符，至少选择一类。每个生成码包含每个已选类别。云端 `POST /api/pages` 可带 `generateAccessCode: true`，服务端采用账号策略并在创建响应中附带一次明文 `accessCode`。客户端仍可携带旧服务可识别的备用 `code`。显式指定访问码、公开发布、更新既有分享时沿用各自的原行为。生成设置只在官方云控制台保存。已有分享继续使用存储的访问码哈希。
+
+### 官方云 CLI 接入
+`htmlshare connect [--no-browser]` 用已保存的官方凭据调用 `GET /api/me`，仅在无凭据或 401 时走设备授权。`service.validUntil` 是可选的连续服务截止时间（UTC），`service.active` 表示当前发布权限。CLI 保留到期后的读取与导出。设备授权只将短时 userCode 放在官方授权页的 URL 片段中，用户须核对后明确批准。轮询用的 deviceCode 和登录令牌均不进入链接。私有邀请、自托管和旧 login 流程保持原样。

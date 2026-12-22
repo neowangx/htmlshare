@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { AdapterError, getAdapter, listAdapters } from "../src/adapters/index.js";
 import * as cloud from "../src/adapters/cloud.js";
 import { run } from "../src/cli/publish.js";
-import { loadConfig } from "../src/lib/config.js";
+import { loadConfig, saveConfig } from "../src/lib/config.js";
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -268,4 +268,59 @@ test("redeemInvite: a bare code needs --base-url, and a used invite surfaces INV
       (error) => error instanceof AdapterError && error.code === "INVITE_USED"
     );
   });
+});
+
+const pairing = { userCode: "BCD-234", deviceCode: "hidden-pairing-secret", verificationUrl: "https://htmlshare.si/activate" };
+test("connect pairs once, verifies entitlement and reuses the same login without revealing credentials", async () => {
+  const io = harness();
+  saveConfig({ defaultTarget: "selfhost", selfhost: { token: "keep" } }, io.configDir);
+  const opened = [], calls = [];
+  const deps = { ...io, loginIntervalMs: 0, openBrowser: url => opened.push(url), fetchFn: async (url, init) => {
+    assert.equal(init.redirect, "error");
+    assert.equal(new URL(url).origin, "https://htmlshare.si");
+    const path = new URL(url).pathname;
+    calls.push(path);
+    if (path === "/api/auth/device") return Response.json(pairing);
+    if (path === "/api/auth/token") {
+      assert.equal(JSON.parse(init.body).deviceCode, pairing.deviceCode);
+      return calls.length === 2 ? new Response(null, { status: 428 }) : Response.json({ token: "hidden-login-secret" });
+    }
+    assert.equal(init.headers.authorization, "Bearer hidden-login-secret");
+    return Response.json({ email: "private@example.test", plan: "pro", service: { active: true, validUntil: "2028-04-28T00:00:00Z" } });
+  }};
+  assert.equal(await run(["connect"], deps), 0);
+  assert.equal(await run(["connect"], deps), 0);
+  assert.deepEqual(calls, ["/api/auth/device", "/api/auth/token", "/api/auth/token", "/api/me", "/api/me"]);
+  assert.deepEqual(opened, ["https://htmlshare.si/console/activate#code=BCD-234"]);
+  assert.match(io.out(), /2028-04-28/);
+  assert.doesNotMatch(io.out() + io.err(), /secret|private@/);
+  assert.equal(loadConfig(io.configDir).defaultTarget, "selfhost");
+});
+test("connect preserves private clouds and never re-pairs on suspension or outages", async () => {
+  for (const status of [0, 200, 403, 500]) {
+    const io = harness();
+    const saved = config(status ? "https://htmlshare.si" : "https://private.example");
+    saveConfig(saved, io.configDir);
+    const calls = [];
+    const result = await run(["connect"], { ...io, fetchFn: async url => {
+      calls.push(url);
+      return Response.json({ service: { active: false } }, { status });
+    }});
+    assert.equal(result, status ? 4 : 2);
+    assert.deepEqual(calls, status ? ["https://htmlshare.si/api/me"] : []);
+    assert.deepEqual(loadConfig(io.configDir), saved);
+  }
+});
+test("connect on 401 allows manual pairing, rejects unsafe responses and handles timeout", async () => {
+  for (const device of [pairing, { ...pairing, verificationUrl: "https://unexpected.test" }, { ...pairing, userCode: "bad&data" }]) {
+    const io = harness();
+    saveConfig(config("https://htmlshare.si"), io.configDir);
+    let opened = false;
+    const replies = [new Response(null, { status: 401 }), Response.json(device), new Response(null, { status: 410 })];
+    assert.equal(await run(["connect", "--no-browser"], { ...io, openBrowser: () => { opened = true; }, fetchFn: async () => replies.shift() }), 4);
+    assert.equal(opened, false);
+    if (device === pairing) assert.match(io.err(), /expired/);
+    else assert.equal(io.out(), "");
+    assert.equal(loadConfig(io.configDir).cloud.token, "TOK");
+  }
 });
