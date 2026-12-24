@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="Compare two Saturday repair café schedules. See how moving four unused slots changes the waitlist. Fictional workshop data.">
+<title>Repair café · Saturday booking desk</title>
+<style>
+:root{color-scheme:light;--ink:#112e32;--rust:#ad3a19;--teal:#17675e;--line:#c4cec4;--paper:#fcfbf4}
+*{box-sizing:border-box}
+body{margin:0;background:#e9ede5;color:var(--ink);font:1rem/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:880px;margin:clamp(0px,4vw,52px) auto;padding:clamp(18px,5vw,60px);background:var(--paper);border-top:7px solid var(--teal)}
+header,footer,.row,.row-top,.service,.totals{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+header{padding-bottom:1rem;border-bottom:1px solid var(--ink)}
+.tag,small,footer{font:600 .75rem/1.45 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.05em;text-transform:uppercase}
+.tag{display:flex;align-items:center;gap:.6rem}
+.tag svg{flex:none;width:36px;height:36px}
+small{color:var(--rust);text-align:right}
+h1,h2,p{margin:0}
+h1{max-width:15em;font:normal clamp(2rem,5.6vw,3.7rem)/1.08 Georgia,serif;letter-spacing:-.035em;text-wrap:balance;margin-block:1.6rem 1rem}
+h2{font-size:1.04rem}
+p{max-width:66ch}
+fieldset{min-width:0;border:0;padding:0;margin:1.6rem 0}
+legend{margin-bottom:.6rem;padding:0;font-weight:650}
+input{position:absolute;width:1px;height:1px;opacity:0}
+label{display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:46px;border:1px solid var(--teal);padding:.55rem 1rem;color:var(--teal);font-size:.95rem;font-weight:650;border-radius:3px;cursor:pointer}
+label:before{content:"";width:.68rem;height:.68rem;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box}
+input:checked+label{color:#fff;background:var(--teal)}
+input:checked+label:before{background:currentColor;box-shadow:inset 0 0 0 2px var(--teal)}
+input:focus-visible+label{outline:3px solid var(--rust);outline-offset:3px}
+.choice{margin-top:1.4rem}
+#current:checked~.revision,#move:checked~.baseline{display:none}
+.totals{padding:1.2rem 0;border-block:1px solid var(--ink);margin-bottom:1.35rem;align-items:flex-start}
+.totals div{flex:1;display:grid;line-height:1.33}
+.totals div+div{border-left:1px solid var(--line);padding-left:clamp(.5rem,3vw,2rem)}
+.totals b{font:normal clamp(2rem,5vw,3rem)/1 Georgia,serif;letter-spacing:-.03em;margin-bottom:.4rem}
+.totals div:nth-child(2){color:var(--rust)}
+.totals span{font-size:.9rem;font-weight:600}
+.row{padding:1rem 0;border-bottom:1px solid var(--line)}
+.row-top{flex:1;align-items:start;flex-direction:column;gap:.3rem}
+.service{width:100%;flex-wrap:wrap;font-size:.93rem;gap:.2rem}
+.service span{color:#40595a;font-variant-numeric:tabular-nums}
+.capacity{height:1.2rem;width:100%;background:#e8e9df;display:flex}
+.booked{background:var(--teal)}
+.wait{background:repeating-linear-gradient(135deg,#ad3a19 0 3px,#ffdbc7 3px 6px)}
+.unfilled{outline:1px dashed #526b6c;outline-offset:-1px}
+.explain{margin-block:1.25rem;padding-left:1rem;border-left:3px solid var(--rust)}
+details{border-top:1px solid var(--ink);margin-top:1rem;padding-top:.6rem}
+summary{cursor:pointer;min-height:44px;font-weight:650;padding-block:.5rem}
+details p{margin:.4rem 0 .6rem}
+footer{border-top:1px solid var(--ink);padding-top:1rem;color:#40595a;flex-wrap:wrap}
+@media(max-width:560px){main{margin:0}label{width:100%;margin-bottom:.6rem}.tag,small{font-size:.68rem}.totals span{font-size:.81rem}.choice{margin-top:.55rem}.service{align-items:flex-start;flex-direction:column}.tag svg{width:29px;height:29px}h1{font-size:2.3rem}}
+@media print{body{background:white}main{margin:0;padding:1rem}.capacity{print-color-adjust:exact}input:not(:checked)+label{display:none}input:checked+label{color:var(--ink);border:0;padding:0}label:before{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="tag">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" aria-hidden="true">
+        <circle cx="24" cy="24" r="22"/>
+        <path d="M30 10a9 9 0 0 0-11 11L10 30a5 5 0 0 0 8 8l9-10a9 9 0 0 0 11-11l-6 6-6-1-2-6Z"/>
+        <circle cx="15" cy="33" r="1"/>
+      </svg>
+      Repair café<br>Saturday desk
+    </div>
+    <small>Fictional<br>booking data</small>
+  </header>
+  <h1>Four more repairs, same number of slots?</h1>
+  <p>Twenty cyclists are asking for twelve spots. The appliance bench has four openings. Compare the two schedules before the volunteer coordinator checks coverage on Thursday at noon.</p>
+  <fieldset>
+    <legend>Choose a timetable</legend>
+    <input type="radio" name="plan" id="current" checked><label for="current">Original schedule</label>
+    <input type="radio" name="plan" id="move"><label for="move">Move four slots to bikes</label>
+    <section class="choice baseline" aria-label="Original timetable">
+      <div class="totals">
+        <div><b>28</b><span>Booked</span></div>
+        <div><b>8</b><span>Waiting</span></div>
+        <div><b>4</b><span>Unused slots</span></div>
+      </div>
+      <h2>32 slots for 36 requests</h2>
+      <div class="row"><div class="row-top">
+        <div class="service"><strong>Bicycles</strong><span>12 booked · 8 waiting</span></div>
+        <div class="capacity" aria-hidden="true"><div class="booked" style="width:60%"></div><div class="wait" style="width:40%"></div></div>
+      </div></div>
+      <div class="row"><div class="row-top">
+        <div class="service"><strong>Small appliances</strong><span>8 booked · 4 unused slots</span></div>
+        <div class="capacity" aria-hidden="true"><div class="booked" style="width:40%"></div><div class="unfilled" style="width:20%"></div></div>
+      </div></div>
+      <div class="row"><div class="row-top">
+        <div class="service"><strong>Textiles</strong><span>8 booked · Full</span></div>
+        <div class="capacity" aria-hidden="true"><div class="booked" style="width:40%"></div></div>
+      </div></div>
+      <p class="explain">Eight cyclists have to wait because each bench needs a volunteer with the right skills. Keep this plan if afternoon coverage stays the same.</p>
+    </section>
+    <section class="choice revision" aria-label="Revised timetable">
+      <div class="totals">
+        <div><b>32</b><span>Booked</span></div>
+        <div><b>4</b><span>Waiting</span></div>
+        <div><b>0</b><span>Unused slots</span></div>
+      </div>
+      <h2>32 slots for 36 requests</h2>
+      <div class="row"><div class="row-top">
+        <div class="service"><strong>Bicycles</strong><span>16 booked · 4 waiting</span></div>
+        <div class="capacity" aria-hidden="true"><div class="booked" style="width:80%"></div><div class="wait" style="width:20%"></div></div>
+      </div></div>
+      <div class="row"><div class="row-top">
+        <div class="service"><strong>Small appliances</strong><span>8 booked · Full</span></div>
+        <div class="capacity" aria-hidden="true"><div class="booked" style="width:40%"></div></div>
+      </div></div>
+      <div class="row"><div class="row-top">
+        <div class="service"><strong>Textiles</strong><span>8 booked · Full</span></div>
+        <div class="capacity" aria-hidden="true"><div class="booked" style="width:40%"></div></div>
+      </div></div>
+      <p class="explain">If a volunteer can cover both benches, offer four afternoon spots to cyclists in waitlist order. Everyone who booked an appliance repair keeps their place.</p>
+    </section>
+    <details>
+      <summary>Check the arithmetic</summary>
+      <p>Each bar spans 20 places. Green marks confirmed bookings, stripes show the waitlist and a dashed outline marks unused capacity. The remaining gray area is scale only.</p>
+      <p>For each bench take the smaller of requests and slots. The original plan fits 12 + 8 + 8 = 28 repairs. The proposed plan fits 16 + 8 + 8 = 32.</p>
+      <p>Each visitor brings one item. If a new request arrives before the cutoff, recalculate using only the unused slots. This example assumes no cancellations or walk-ins.</p>
+    </details>
+  </fieldset>
+  <footer><span>Capacity review · 01</span><span>Decision due Thursday, noon</span></footer>
+</main>
+</body>
+</html>

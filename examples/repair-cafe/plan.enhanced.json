@@ -1,0 +1,65 @@
+{
+  "protocol": "a2ui/0.9-static",
+  "theme": "editorial",
+  "title": "Can we fit four more repairs on Saturday?",
+  "root": "page",
+  "components": [
+    {
+      "id": "page",
+      "component": "Column",
+      "children": ["header", "metrics", "rule", "table", "fit", "formula", "people", "steps", "exception"]
+    },
+    {
+      "id": "header",
+      "component": "Hero",
+      "kicker": "Fictional repair café · Decision by Thursday at noon",
+      "headline": "Move four slots if the afternoon volunteer can cover both benches.",
+      "meta": "Shift four small-appliance slots to bicycles. Leave textiles unchanged."
+    },
+    {
+      "id": "metrics",
+      "component": "StatGrid",
+      "items": [
+        {"label": "Requests", "value": "36"},
+        {"label": "Slots in either timetable", "value": "32"},
+        {"label": "Repairs booked", "value": "28 → 32"},
+        {"label": "Cyclists waiting", "value": "8 → 4"}
+      ]
+    },
+    {"id": "rule", "component": "Text", "variant": "h2", "text": "Two timetables for Saturday"},
+    {
+      "id": "table",
+      "component": "Table",
+      "headers": ["Bench", "Requests", "Original slots", "Revised slots"],
+      "rows": [
+        ["Bicycles", "20", "12", "16"],
+        ["Small appliances", "8", "12", "8"],
+        ["Textiles", "8", "8", "8"],
+        ["Total", "36", "32", "32"]
+      ]
+    },
+    {"id": "fit", "component": "Text", "variant": "h2", "text": "Which slots can visitors actually use?"},
+    {
+      "id": "formula",
+      "component": "Text",
+      "text": "Each visitor brings one item. Take the smaller of requests and slots at each bench, then sum. Four small-appliance slots go unused in the original timetable. Moving them raises bookings from 12 + 8 + 8 = 28 to 16 + 8 + 8 = 32."
+    },
+    {"id": "people", "component": "Text", "variant": "h2", "text": "Who sends confirmations?"},
+    {
+      "id": "steps",
+      "component": "List",
+      "ordered": true,
+      "items": [
+        "The coordinator checks afternoon coverage by Thursday at noon.",
+        "If covered, the booking lead offers four slots to cyclists in waitlist order.",
+        "Otherwise, keep the original timetable and tell all eight waitlisted cyclists when the next booking window opens."
+      ]
+    },
+    {
+      "id": "exception",
+      "component": "Callout",
+      "tone": "info",
+      "html": "If another small-appliance request arrives before the cutoff, recalculate using only the remaining unused slots. Assumes no cancellations or walk-ins."
+    }
+  ]
+}

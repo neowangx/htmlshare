@@ -1,187 +1,146 @@
-# htmlshare
+# HTMLShare
 
 [![CI](https://github.com/neowangx/htmlshare/actions/workflows/ci.yml/badge.svg)](https://github.com/neowangx/htmlshare/actions/workflows/ci.yml)
+[English](README.md) · [简体中文](README.zh-CN.md)
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+**Send a report, proposal or interactive demo from your AI agent to a reader's browser.** The CLI turns Markdown into a readable page or publishes a self-contained HTML file. Keep one link across CLI revisions, choose a deadline and give readers an access code.
 
-Publish AI-generated Markdown or self-contained HTML as a polished shareable page: readable layout, faithful original view, stable link, and a lightweight access code.
+[HTMLShare website](https://htmlshare.si/?utm_source=github&utm_medium=referral) · [Markdown viewer](https://htmlshare.si/tools/markdown-viewer?utm_source=github&utm_medium=referral) · [Agent handoff guide](docs/agent-handoff.md) · [Self-hosting](server/README.md)
 
-![htmlshare page overview](examples/screenshots/overview.svg)
+## Try a delivery without an account
 
+A repair café has 36 requests and 32 appointments. Why can only 28 people book? A coordinator needs to decide whether to move a volunteer before Thursday.
 
-**Official cloud and MCP.** Start a trial with Google or GitHub. Publish using the open-source CLI or the hosted MCP service. See the [official guide](https://htmlshare.si/guide).
+1. Read the [source note](examples/repair-cafe/plan.md) and check the arithmetic.
+2. Download [schedule.html](examples/repair-cafe/schedule.html), open it locally and switch between the two schedules. The waiting list drops from eight to four. No network or booking service is involved.
+3. Follow the [local rendering instructions](examples/repair-cafe/README.md) to compare an agent's proposed summary with the original Markdown. All data are fictional.
 
-## 30-Second Start
+![HTMLShare reading page with the original and enhanced views](examples/screenshots/overview.svg)
 
-Install with one line (detects Claude Code, Codex, OpenClaw, and Hermes and installs into each):
+## Install the CLI
+
+Use Node.js 20 or later, npm, Git and Bash. The [installer](install.sh) links the CLI into `~/.local/bin`. It detects Claude Code, Codex, OpenClaw and Hermes through their home directories. Review the script before running it. Back up local changes to existing `htmlshare` skills or the managed block in `~/.codex/AGENTS.md`.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/neowangx/htmlshare/main/install.sh | bash
+git clone https://github.com/neowangx/htmlshare.git
+cd htmlshare
+npm ci
+HTMLSHARE_SOURCE_DIR="$PWD" bash ./install.sh
+export PATH="$HOME/.local/bin:$PATH"
+htmlshare --help
 ```
 
-Then make sure `~/.local/bin` is on your `PATH` and tell your agent: `分享 ./note.md`.
-
-To install from a local checkout instead (used by the test suite, writes only under throwaway temp dirs):
-
-```bash
-HOME="$(mktemp -d)" HTMLSHARE_SOURCE_DIR="$PWD" HTMLSHARE_INSTALL_DIR="$(mktemp -d)/htmlshare" bash ./install.sh
-```
-
-Check the CLI:
+If you already cloned the repository, start at `npm ci` in its root. To try the CLI without installing any skills, run this from that checkout after installing dependencies.
 
 ```bash
 node ./bin/htmlshare.js --help
 ```
 
-After install, ask your agent to share a file, or run `htmlshare publish ./note.md`. htmlshare keeps a faithful original view and, for Markdown, lets the host agent add an enhanced reading view.
+For a disposable installation with a fresh home and no agent settings, use the same checkout.
 
-Run [`htmlshare connect`](https://htmlshare.si/guide#connect-agent) to reuse your official cloud login. On first use, sign in with Google or GitHub and approve only if the code matches your own terminal. Use `--no-browser` on a remote machine. Publishing follows your trial or paid term, including continuous renewals. Use `--target cloud` when publishing. The separate [MCP guide](https://htmlshare.si/guide#mcp) covers hosted MCP. Never paste credentials into chat.
+```bash
+HOME="$(mktemp -d)" HTMLSHARE_SOURCE_DIR="$PWD" HTMLSHARE_INSTALL_DIR="$(mktemp -d)/htmlshare" bash ./install.sh
+```
 
-## What Is Open Source
+## Choose who hosts the page
 
-This repository contains the cross-agent skill, CLI, local configuration, templates, styles, static adapters, cloud/selfhost protocol adapters, and the protocol documentation. The official hosted cloud server implementation is not part of the open-source product. If you use the official Studio/cloud option, the open-source CLI talks to that service through the documented API.
+| Route | Setup | Reader access when protected |
+| --- | --- | --- |
+| HTMLShare Cloud | [Connect the CLI](https://htmlshare.si/guide#connect-agent) or use the [hosted MCP guide](https://htmlshare.si/guide#mcp) | Server checks the code |
+| Your server | [Deploy the self-hosted server](server/README.md) and configure `selfhost` | Server checks the code |
+| Private invitation | Redeem the operator's `hsi_` invitation with `htmlshare login` and the invitation as its argument | The invited server checks the code |
+| Vercel or Cloudflare Pages | Use your Vercel CLI or Wrangler login | Static encrypted page |
 
-If you want to run your own compatible endpoint, see [server/README.md](server/README.md). Content responsibility belongs to the person publishing and the platform they choose.
+The CLI works with each route. The hosted MCP endpoint is exclusive to HTMLShare Cloud. A private invitation uses the address in that invitation. Self-hosting works with your own domain, subdomain or local address. Vercel and Cloudflare usage depends on your own provider account.
 
-htmlshare can coexist with mdshare. Commands, config, cache, and manifest paths are separate.
+### HTMLShare Cloud
 
-## Targets
+[Cloud pricing](https://htmlshare.si/pricing?utm_source=github&utm_medium=referral) includes a seven-day 1 GB trial, Pro at $5/month for 1 GB, and Plus at $15/month for 5 GB. Annual prices are $50 for Pro and $135 for Plus, in USD. Check your plan and payment history in the [console](https://htmlshare.si/console).
 
-| Target | Best For | Setup | Access Code |
-|---|---|---|---|
-| Official cloud | managed sharing and MCP | `htmlshare connect` with Google or GitHub | server-side gate |
-| Private invitation | a compatible instance someone invited you to | `htmlshare login <hsi_...>` | server-side gate |
-| Vercel | static hosting on your own account | Vercel CLI login | static encrypted shell |
-| Cloudflare Pages | static hosting on your own account | Wrangler login | static encrypted shell |
-| selfhost | your own compatible server | base URL + upload token | server-side gate |
+Run `htmlshare connect` to check a saved official login. For first use, sign in with Google or GitHub and approve only a code that matches your own terminal. Use `htmlshare connect --no-browser` on a remote machine. An existing private cloud configuration is preserved. Publishing access follows the active service term.
 
-The hosted catalog has a seven-day 1 GB trial, Pro at $5/month for 1 GB, and Plus at $15/month for 5 GB. Paid plans are activated manually. Online checkout is unavailable. Vercel and Cloudflare usage depends on your own accounts.
+Once you approve the file, destination and reader access, the following command **publishes a real page** from the repository root.
 
-A private `hsi_` invitation uses the server address embedded in the invite. For self-hosting, configure `selfhost` with your own domain, subdomain, or local address and use the CLI or publishing API. Static hosting on Vercel or Cloudflare Pages uses your own provider account.
+```sh
+htmlshare publish ./examples/repair-cafe/plan.md --enhanced ./examples/repair-cafe/plan.enhanced.json --target cloud --expires 7d
+```
 
-After deploying the self-hosted server, open `/console` and sign in with `UPLOAD_TOKEN` to manage the authoritative live inventory: active, offline, and expired pages; expiry/access-code changes; restore; and permanent deletion. The official cloud `/console` uses Google or GitHub sign-in and scopes every document to its owner; the operations `/admin` remains account- and quota-focused.
+Look for `URL` and `CODE` in the result. Specify a deadline in scripts. A non-interactive publish without an expiry flag defaults to no deadline. A new share uses an access code under the default settings. A saved public setting, an existing public share or `--public` can leave a page open. Check the result before sending. `CODE: none` means anyone with the link can read the page while it is active.
 
-## Templates And Styles
+For MCP, use a compatible client and the [cloud MCP instructions](https://htmlshare.si/integrations/mcp?utm_source=github&utm_medium=referral). Test the connection with `htmlshare_account`. Each successful `htmlshare_publish` creates a new link. Use the CLI for tracked revisions.
 
-Templates organize information. Styles change the visual theme. They are independent.
+### Your own server
+
+Configure the CLI with your operator's address and a private, single-line upload token file. Replace the example host and path. The second command publishes the interactive HTML.
+
+```sh
+htmlshare config selfhost --base-url https://share.example.com --token-stdin < /secure/path/upload-token
+htmlshare publish ./examples/repair-cafe/schedule.html --target selfhost --expires 7d
+```
+
+Use `/console` on your own server to check live status, change the code or expiry, take a page offline or restore an eligible page. Keep the operator's `UPLOAD_TOKEN` private. Only give readers the page link and its access code.
+
+## Ask an agent to review the work
+
+> Check the numbers in examples/repair-cafe/plan.md against the summary and schedule. Show me which appointment slots would move and identify the decision that still needs human approval. Stop before uploading anything.
+
+The [handoff guide](docs/agent-handoff.md) includes an approval prompt, exact MCP arguments and a reader-side verification checklist. For other documents, see the [four rendered examples](examples/README.md) or [website templates](https://htmlshare.si/templates?utm_source=github&utm_medium=referral).
+
+## Revise or withdraw a share
+
+Use a private terminal. `htmlshare list` can reveal local access codes and URLs. The host's console shows the current status if a collaborator or another device changed it.
+
+| Task | Command for an installed CLI |
+| --- | --- |
+| View local publication records | `htmlshare list` |
+| Check distinct visits on a tracked server share | `htmlshare views ./note.md --target cloud` |
+| Update the same file and request a fresh week | `htmlshare publish ./note.md --target cloud --expires 7d` |
+| Change the server deadline | `htmlshare expire ./note.md 24h --target cloud` |
+| Withdraw after confirmation | `htmlshare unpublish ./note.md --target cloud` |
+| Set a default reading style | `htmlshare config defaults style minimal` |
+
+Replace `cloud` with `selfhost` for your own server. To update an existing link, keep the same absolute file path, configured server, target and local manifest. Renaming the source or using another profile can create a new link. Static hosts have a client-side expiry check that can be bypassed. Review `htmlshare sweep` carefully, as it offers to remove expired shares across targets. CDN caches and copies a reader has saved can persist.
+
+## Templates and styles
+
+For the CLI's optional enhanced Markdown view, templates organize the content. Choose a visual style independently.
 
 | Template | Slots |
-|---|---|
+| --- | --- |
 | `generic` | `body` |
 | `meeting` | `conclusions`, `actions`, `open_issues`, `discussion` |
 | `proposal` | `summary`, `problem`, `solution`, `plan`, `risks` |
 | `tutorial` | `overview`, `prerequisites`, `steps`, `faq` |
 | `release` | `highlights`, `changes`, `upgrade_notes` |
 
-| Style | Use When |
-|---|---|
-| `clinical` | business, meetings, proposals; the default |
-| `minimal` | long text, notes, essays |
-| `editorial` | public reading, tutorials, announcements |
-| `darktech` | code-heavy developer material |
+| Style | Typical use |
+| --- | --- |
+| `clinical` | Meetings and proposals (default) |
+| `minimal` | Long notes and essays |
+| `editorial` | Tutorials and announcements |
+| `darktech` | Code-heavy developer material |
 
-## Safety Notes
+## Before sharing
 
-Access codes are lightweight sharing protection, not strong secrecy. Do not publish credentials, legal evidence, medical/financial secrets, or anything that must never leave your machine.
+- Access codes are lightweight sharing protection, not strong secrecy. Keep credentials, private records and sensitive files off the service. Send the code separately. Test the link in a fresh private browser window.
+- For enhanced Markdown, the faithful original view is always the source of truth. Invalid enhancements fall back to it. Check names, figures, dates and code blocks yourself. The renderer cannot judge the accuracy of a valid summary.
+- Review HTML scripts and external references. The CLI can embed supported local images, audio, video and downloads. Check that these files are intended for the same audience. Compress large assets. A missing or over-limit local dependency can stop the upload.
+- Keep secrets out of prompts, terminal logs and source control. Use `--token-stdin` to avoid putting the upload token in shell history or process arguments. Avoid shell tracing. The CLI writes a private 0600 config on save.
 
-Enhanced pages are reading aids. Facts, numbers, names, dates, commitments, and code blocks must stay exact, and the faithful original view is always the fallback source of truth.
+## Troubleshooting
 
-HTML direct upload preserves the file you provide. If you publish arbitrary HTML, responsibility for that HTML belongs to you.
+**Upload interrupted?** The CLI retries transient failures. Check the host before retrying an ambiguous create. Conversions can be reused from the cache. A `CACHE: hit CONVERT` message indicates reuse. If a static provider returns `UNAUTHORIZED`, refresh your own login with `npx vercel login` or `npx wrangler login`.
 
-## Useful Commands
+**Forgot an access code?** Look in the private output of `htmlshare list` for a code saved on this machine. Check the matching console for changes. Reset the code if it is unavailable and tell only the intended recipients.
 
-Inspect current config:
+**Need a different destination?** Configure the approved provider first and specify `--target selfhost`, `--target vercel` or `--target cloudflare`. Changing the target uploads a separate copy. Check the audience before switching.
 
-```bash
-HOME="$(mktemp -d)" node ./bin/htmlshare.js config show
-```
+**Operating a server behind HTTPS?** Set `PUBLIC_BASE` to the external scheme, host and port readers use. The deploy script uses `HTMLSHARE_PUBLIC_BASE`. See [server setup](server/README.md) and the [API contract](docs/04-数据模型与API契约.md).
 
-Typical installed usage:
+## What is open source
 
-- `htmlshare login`
-- `htmlshare publish ./note.md`
-- `htmlshare list`
-- `htmlshare views ./note.md` — how many distinct visitors opened a server-hosted share (private to you)
-- `htmlshare unpublish ./note.md --yes`
-- `htmlshare config selfhost --base-url https://share.example.com --token <token>`
-- `htmlshare config defaults style minimal`
-
-## FAQ
-
-**What if enhancement fails?**
-htmlshare publishes the faithful original version and reports the reason.
-
-**What if the agent changes a fact?**
-That is a bad enhancement. The faithful original view is always present and should be treated as authoritative.
-
-**Can I update a link?**
-Yes. Publishing the same source to the same target updates the existing manifest entry when the adapter supports stable ids.
-
-**Can I revoke a page?**
-Use `htmlshare unpublish`. Static platforms can have CDN cache delay; server-side targets can remove access immediately.
-
-**The network dropped mid-publish — do I lose the conversion?**
-No. The converted artifact is cached, so re-running the same publish reuses it (`CACHE: hit CONVERT`) and only retries the upload. Transient upload failures are retried automatically.
-
-**My Vercel/Cloudflare login expired.**
-The CLI exits with an `UNAUTHORIZED` upload error. Re-run `npx vercel login` (or `npx wrangler login`) and publish again; the cached artifact is reused.
-
-**I forgot a page's access code.**
-Run `htmlshare list` — the `code` column shows the access code for every page you published from this machine.
-
-**My page is larger than the free per-page limit.**
-Local images, audio, video, and download files are inlined as data URIs and therefore upload and delete with the page. Compress media or use a target/plan with a higher per-page limit. Missing, unreadable, unsafe image, or over-limit local resources fail before upload, so a known broken local link is never published.
-
-**The official cloud is unavailable.**
-Switch targets: `htmlshare publish ./note.md --target vercel` (or `cloudflare`, or your `selfhost`). Your configured targets are independent, so one being down doesn't block the others.
-
-**Can I use my own server?**
-Yes. Run a compatible self-hosted endpoint or implement the API in [docs/04-数据模型与API契约.md](docs/04-数据模型与API契约.md).
-
-Configure it with:
-
-```bash
-node ./bin/htmlshare.js config selfhost --base-url https://share.example.com --token example-token
-```
-
-After that, installed usage can use the shorter `htmlshare config selfhost ...` form. Publishes use your VPS/self-hosted target by default unless you change `htmlshare config target`.
+This repository contains the CLI, cross-agent skills, local configuration, templates, styles, hosting adapters, a self-hosted server and the protocol documentation. The official hosted cloud server implementation is not part of the open-source product. HTMLShare and mdshare keep separate commands, configuration, caches and manifests.
 
 ## 中文简介
 
-htmlshare 是一个跨 agent 的开源发布 skill：把 AI 生成的 Markdown 或自包含 HTML 变成可分享网页，返回链接和访问码。Markdown 会保留「原文版」，也可以由宿主 agent 生成「增强版」方便阅读。
-
-官方托管方案无需自备服务器，提供 7 天试用（1 GB）、Pro（$5/月，1 GB）与 Plus（$15/月，5 GB）。开放情况以官网为准。自托管版使用 CLI 与发布 API。
-
-### 安装
-
-一行安装（自动探测本机已装的 Claude Code / Codex / OpenClaw / Hermes 并分别写入）：
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/neowangx/htmlshare/main/install.sh | bash
-```
-
-装完把 `~/.local/bin` 加入 `PATH`，然后对 agent 说：`分享 ./note.md`。
-
-### 常用命令
-
-- `htmlshare connect`：复用官方云登录，首次设备配对码有效期为 10 分钟。
-- `htmlshare publish ./note.md`：发布，返回链接与访问码。
-- `htmlshare list`：列出已发布页面，含访问码。
-- `htmlshare views ./note.md`：查看有多少位访客打开过（仅服务端目标，私密，只有你能看到）。
-- `htmlshare unpublish ./note.md --yes`：撤回。
-- `htmlshare config selfhost --base-url <URL> --token <TOKEN>`：配置自托管目标。
-- `htmlshare config defaults style minimal`：设置默认风格。
-
-### 常见问题
-
-- **增强失败？** 自动降级为原文版并在 stderr 打印一行原因，发布照常成功。
-- **忘了访问码？** 运行 `htmlshare list`，`code` 列即是。
-- **静态目标（Vercel/Cloudflare）安全吗？** 页面本体用访问码在浏览器端 AES-256-GCM 加密，`--public` 才是明文公开。访问码是轻量保护，不适合强机密。
-- **官方云不可用？** 加 `--target vercel`（或 `cloudflare`/`selfhost`）切换，各目标互不影响。
-
-## Safer self-host credentials
-Prefer `htmlshare config selfhost --base-url https://share.example.com --token-stdin < /secure/path/upload-token` over putting a token in command arguments. Keep the input file private. The legacy `--token` remains compatible but can be visible in shell history/process arguments. Saved configuration is atomically replaced with an owner-only 0600 file; existing configuration data is preserved. Read-only loading does not change permissions.
-
-For deployment use `server/deploy.sh user@host 8090 --token-stdin < /secure/path/upload-token`. SSH receives the deployment script over stdin; Docker reads a temporary private env-file which is removed on exit. Remote root/Docker administrators can still inspect container environment variables. This does not replace a dedicated secrets manager. Never enable shell tracing around secret input.
-
-For a self-hosted server behind an HTTPS reverse proxy, set `PUBLIC_BASE` (or the deployment script’s `HTMLSHARE_PUBLIC_BASE`) to your own external scheme, host and port. This is the address used to construct share links.
+HTMLShare 可以把 Agent 生成的 Markdown 方案或单文件 HTML 演示发给客户。先用[虚构的维修活动排班](examples/repair-cafe/README.md)在本地试一遍。官方云和自托管均支持 CLI，MCP 由官方云提供。参见[中文操作说明](README.zh-CN.md)。
