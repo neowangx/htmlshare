@@ -4,7 +4,7 @@
 
 **把 Agent 写好的方案、报告和交互演示发给客户。** CLI 可以将 Markdown 排成阅读页，也可以直接发布单文件 HTML。客户用浏览器打开即可查看。修改方案后，CLI 能沿用原来的链接，还能设置访问码和截止时间。
 
-[官网](https://htmlshare.si/zh?utm_source=github&utm_medium=referral) · [Markdown 预览](https://htmlshare.si/tools/markdown-viewer?utm_source=github&utm_medium=referral) · [Agent 交付指南](docs/agent-handoff.md) · [自托管部署](server/README.md)
+[官网](https://htmlshare.si/zh?utm_source=github&utm_medium=referral) · [Markdown 预览](https://htmlshare.si/zh/tools/markdown-viewer?utm_source=github&utm_medium=referral) · [Agent 交付指南](docs/agent-handoff.md) · [自托管部署](server/README.md)
 
 ## 先试一个无需注册的例子
 
